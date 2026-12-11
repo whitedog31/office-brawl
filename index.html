@@ -793,12 +793,15 @@ const ORGS = { naver: { name: '네이버', blood: 0x03c75a }, kakao: { name: '�
 const orgOf = (o) => ORGS[!o ? 'none' : o.isPlayer ? profile.org : o.s ? o.s.org : o.def.org] || ORGS.none;
 // 싸움 방식 — 개인전: 모두가 서로 적 · 팀전: 레드 / 블루로 나뉘고 같은 팀끼리는 피해가 들어가지 않는다
 const SIDE = { red: { name: '레드', icon: '🔴', color: '#ff5a5a' }, blue: { name: '블루', icon: '🔵', color: '#4d9bff' } };
-const MODE = { mode: profile.mode === 'team' ? 'team' : 'solo', side: profile.side === 'blue' ? 'blue' : 'red', score: { red: 0, blue: 0 } };
-{ const q = new URLSearchParams(location.search); if (q.get('mode') === 'team' || q.get('mode') === 'solo') MODE.mode = q.get('mode'); if (SIDE[q.get('side')]) MODE.side = q.get('side'); } // 시험용 주소 값
+const MODE = { mode: profile.mode === 'team' ? 'team' : 'solo', side: profile.side === 'blue' ? 'blue' : 'red', score: { red: 0, blue: 0 }, bots: { red: 0, blue: 0 } };
+const BOT_MAX = 5; const botN = (v) => Math.min(BOT_MAX, Math.max(0, Math.floor(Number(v) || 0)));
+if (profile.bots) { MODE.bots.red = botN(profile.bots.red); MODE.bots.blue = botN(profile.bots.blue); }
+{ const q = new URLSearchParams(location.search); if (q.get('mode') === 'team' || q.get('mode') === 'solo') MODE.mode = q.get('mode'); if (SIDE[q.get('side')]) MODE.side = q.get('side'); if (q.get('bots')) { const b = q.get('bots').split(','); MODE.bots.red = botN(b[0]); MODE.bots.blue = botN(b[1]); } } // 시험용 주소 값
 const myTeam = () => (MODE.mode === 'team' ? MODE.side : '');
 const teamOf = (o) => (!o ? '' : o.isPlayer ? myTeam() : o.s ? o.s.team || '' : MODE.mode === 'team' ? o.def.side || '' : ''); // 나 · 접속자(서버가 알려 준 팀) · NPC
 const ally = (a, b) => { const t = teamOf(a); return !!t && a !== b && t === teamOf(b); };
 const TEAM_MAX = 15; // 팀마다 정원
+const BOT_FILES = ['Security_Male_01', 'Male_Adult_13', 'Female_Adult_02', 'Business_Male_06', 'Female_Adult_15', 'Business_Female_03'];
 function teamCount() { // 지금 접속한 사람 기준(나 포함)
   const n = { red: 0, blue: 0 }; if (myTeam()) n[myTeam()] += 1;
   try { MP.others.forEach((o) => { if (o.s && n[o.s.team] !== undefined) n[o.s.team] += 1; }); } catch (e) { /* 접속 정보가 만들어지기 전(처음 불러올 때)에는 나만 센다 */ }
@@ -808,10 +811,12 @@ function updateScore() {
   const el = document.getElementById('c-mode'); if (!el) return;
   if (MODE.mode !== 'team') { el.textContent = '⚔️ 개인전'; return; }
   const n = teamCount();
-  el.textContent = `🔴 레드 ${n.red}/${TEAM_MAX}명 · ${MODE.score.red}점  :  ${MODE.score.blue}점 · 블루 ${n.blue}/${TEAM_MAX}명 🔵  (나는 ${SIDE[MODE.side].name})`;
+  el.textContent = `🔴 레드 ${n.red}/${TEAM_MAX}명 · ${MODE.score.red}점  :  ${MODE.score.blue}점 · 블루 ${n.blue}/${TEAM_MAX}명 🔵  (나는 ${SIDE[MODE.side].name})${MODE.bots.red + MODE.bots.blue ? ` · 🤖 봇 ${MODE.bots.red} : ${MODE.bots.blue}` : ''}`;
 }
 function applyMode() { // NPC 를 두 팀에 나눈다: 첫 NPC 는 내 팀, 나머지는 상대 팀(2 대 2)
-  ROSTER.forEach((d) => { if (d.npc) d.off = MODE.mode === 'team'; }); // 팀전: NPC · 도망자 · 버그 없이 유저끼리만 싸운다
+  ROSTER.forEach((d) => { if (d.npc) d.off = MODE.mode === 'team'; }); // 팀전: NPC · 도망자 · 버그 없이 싸운다
+  for (let i = ROSTER.length - 1; i >= 0; i--) if (ROSTER[i].bot) ROSTER.splice(i, 1); // 🤖 팀 봇 — 고른 수만큼 각 팀에 넣는다(각자 화면에서 따로 돈다)
+  if (MODE.mode === 'team') ['red', 'blue'].forEach((sd, k) => { for (let i = 0; i < MODE.bots[sd]; i++) ROSTER.push({ file: BOT_FILES[(i * 2 + k) % BOT_FILES.length], role: `🤖 ${SIDE[sd].name} 봇 ${i + 1}`, team: 'npc', npc: true, bot: true, side: sd, org: 'none' }); });
   if (ROOM.bugLabel) { ROOM.bugLabel.material.map = textSprite(MODE.mode === 'team' ? '📦 창고' : '🐛 버그 방', { bg: 'rgba(20,24,34,.8)', fg: '#ffd34d', w: 512, h: 96, scale: 2.4, font: 46 }).sprite.material.map; }
   updateScore();
 }
@@ -2484,8 +2489,8 @@ function updateNpc(f, dt) {
     // 공격성을 낮췄다: 사무실 밖(버그 방 · 휴게실)으로 나간 상대는 놓아주고, 10m 안의 상대만 노리며, 고를 때 45% 는 그냥 돌아다닌다
     if (f.target && (f.target.ko > 0 || ally(f, f.target) || !inOffice(f.target.g.position))) { f.target = null; f.aggro = 0; f.retarget = 1 + rand() * 2; }
     if (!(f.retarget > 0) && f.aggro <= 0) {
-      const cands = fighters.filter((o) => o !== f && o.ko <= 0 && !ally(f, o) && inOffice(o.g.position) && o.g.position.distanceTo(f.g.position) < NPC_AI.see);
-      f.target = cands.length && rand() < NPC_AI.fight ? cands[Math.floor(rand() * cands.length)] : null;
+      const cands = fighters.filter((o) => o !== f && o.ko <= 0 && !ally(f, o) && inOffice(o.g.position) && o.g.position.distanceTo(f.g.position) < (f.def.bot ? 60 : NPC_AI.see));
+      f.target = cands.length && (f.def.bot || rand() < NPC_AI.fight) ? cands[Math.floor(rand() * cands.length)] : null; // 팀 봇은 멀리서도 상대 팀을 찾아 싸운다
       f.retarget = 5 + rand() * 6;
     }
     f.wanderT = (f.wanderT || 0) - dt;
@@ -3232,12 +3237,15 @@ function openMode() { // 1단계: 개인전 / 팀전 → 2단계(팀전): 레드
   const el = document.getElementById('mode'); el.style.display = 'flex';
   const row = el.querySelector('.mrow'); const h = el.querySelector('h2'); const sub = el.querySelector('.msub'); let timer = 0;
   const done = () => {
-    clearInterval(timer); profile.mode = MODE.mode; profile.side = MODE.side;
+    clearInterval(timer); profile.mode = MODE.mode; profile.side = MODE.side; profile.bots = { ...MODE.bots };
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (e) { /* 저장 못 해도 이번 판은 진행 */ }
     applyMode(); el.style.display = 'none'; document.getElementById('loading').style.display = 'flex'; creatorResolve();
   };
   const step2 = () => {
-    h.textContent = '🚩 어느 팀으로 들어갈까요?'; sub.textContent = `팀마다 정원 ${TEAM_MAX}명 · 같은 팀끼리는 맞지 않습니다`;
+    h.textContent = '🚩 어느 팀으로 들어갈까요?';
+    const opts = (n) => Array.from({ length: BOT_MAX + 1 }, (_, i) => `<option value="${i}" ${i === n ? 'selected' : ''}>${i}명</option>`).join(''); const selCss = 'font:inherit;font-size:15px;padding:5px 8px;border-radius:8px;border:0;margin:0 12px 0 6px';
+    sub.innerHTML = `팀마다 정원 ${TEAM_MAX}명 · 같은 팀끼리는 맞지 않습니다<div style="margin-top:12px;font-size:16px;color:#fff">🤖 봇 넣기 &nbsp; 🔴 레드 <select id="bot-red" style="${selCss}">${opts(MODE.bots.red)}</select> 🔵 블루 <select id="bot-blue" style="${selCss}">${opts(MODE.bots.blue)}</select><span style="color:#9aa5ba;font-size:13px">내 화면에서만 움직입니다</span></div>`;
+    ['red', 'blue'].forEach((sd) => { document.getElementById(`bot-${sd}`).onchange = (e) => { MODE.bots[sd] = botN(e.target.value); }; });
     let counts = { red: 0, blue: 0 };
     const draw = () => {
       row.innerHTML = ['red', 'blue'].map((sd) => { const n = counts[sd] || 0; const full = n >= TEAM_MAX;
@@ -3255,7 +3263,7 @@ function openMode() { // 1단계: 개인전 / 팀전 → 2단계(팀전): 레드
   const step1 = () => {
     clearInterval(timer); h.textContent = '⚔️ 어떻게 싸울까요?'; sub.textContent = '옷 바꾸는 거울에서 「적용」을 누르면 다시 고를 수 있습니다';
     row.innerHTML = '<button data-m="solo"><span class="mi">⚔️</span><b>개인전</b><i>모두가 서로 적 · NPC · 버그 방 · 임무 있음</i></button>' +
-      `<button data-m="team"><span class="mi">🚩</span><b>팀전</b><i>레드 대 블루 · 팀마다 ${TEAM_MAX}명 · 유저끼리만 싸움</i></button>`;
+      `<button data-m="team"><span class="mi">🚩</span><b>팀전</b><i>레드 대 블루 · 팀마다 ${TEAM_MAX}명 · 봇도 넣을 수 있음</i></button>`;
     row.querySelector('[data-m="solo"]').onclick = () => { MODE.mode = 'solo'; done(); };
     row.querySelector('[data-m="team"]').onclick = step2;
   };
