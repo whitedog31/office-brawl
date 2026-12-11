@@ -1,0 +1,12 @@
+# Render 설정 — 이 파일이 있으면 Render 가 아래 값으로 서버를 켠다
+services:
+  - type: web
+    name: office-brawl
+    runtime: node
+    plan: free
+    buildCommand: echo "설치할 것 없음"
+    startCommand: node server.mjs
+    healthCheckPath: /
+    envVars:
+      - key: ALLOW_ALL   # 외부 접속을 받는다(없으면 사설 IP 만 받음)
+        value: "1"
