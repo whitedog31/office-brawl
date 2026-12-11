@@ -56,6 +56,8 @@ node server.mjs          # http://localhost:8765
 | 사람 모델 · 걷기 · 뛰기 동작 | Microsoft Rocketbox Avatar Library | MIT (`assets/avatars/LICENSE-Rocketbox.md`) |
 | 주먹 · 점프 · 구르기 등 동작 | Quaternius Universal Animation Library 1 · 2 | CC0 1.0 (`assets/anims/LICENSE-Quaternius-UAL.txt`) |
 | 하늘 HDRI · 바닥 그림 | Poly Haven | CC0 1.0 |
+| 책상 · 의자 · 소파 · 상자 · 탁자 · 화분 · 커피 카트 모델 | Poly Haven (`assets/env/polyhaven/`) | CC0 1.0 |
+| 피하기 · 발차기 · 기어오르기 · 넘기 동작 | Adobe Mixamo (`assets/anims/mixamo/`) | Mixamo FAQ: 개인 · 상업 프로젝트(게임 포함)에 로열티 없이 사용 가능. 이 파일만 따로 떼어 다시 배포하지 말 것 |
 | Three.js r160 | three.js authors | MIT |
 
 효과음은 파일 없이 브라우저(Web Audio)가 직접 만든다.

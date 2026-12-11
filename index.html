@@ -57,14 +57,22 @@
   #fb textarea { width: 100%; box-sizing: border-box; height: 96px; font: inherit; font-size: 13.5px; border: 0; border-radius: 9px; padding: 8px 10px; resize: none; }
   #fb .row { display: flex; gap: 8px; margin-top: 8px; align-items: center; font-size: 12px; color: #aab3c5; }
   #fb .row button { margin-left: auto; font: inherit; font-weight: 700; padding: 6px 14px; border: 0; border-radius: 9px; background: #ffd34d; color: #222; cursor: pointer; }
-  #qdlg { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 440px; display: none; background: rgba(24,27,36,.97); color: #fff; border-radius: 16px; padding: 18px 20px; z-index: 15; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
-  #qdlg h3 { margin: 0 0 8px; color: #9fd9b0; font-size: 18px; }
-  #qdlg .tk { background: #343a48; border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.5; }
-  #qdlg .tk b { color: #ffd34d; }
-  #qdlg .say { margin: 10px 0; font-size: 14px; color: #dfe6f2; }
-  #qdlg .btns { display: flex; gap: 8px; }
-  #qdlg button { flex: 1; font: inherit; font-size: 15px; font-weight: 800; padding: 10px; border: 0; border-radius: 10px; cursor: pointer; background: #ffd34d; color: #222; }
+  #qdlg { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 480px; max-width: 92vw; display: none; background: #1d212c; color: #fff; border: 1px solid #3a4154; border-radius: 18px; padding: 24px 26px; z-index: 15; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+  #qdlg h3 { margin: 0 0 14px; color: #9fd9b0; font-size: 22px; }
+  #qdlg .tk { background: #2b3140; border-left: 5px solid #ffd34d; border-radius: 10px; padding: 12px 14px; font-size: 17px; font-weight: 800; line-height: 1.45; }
+  #qdlg .tk b { display: block; color: #ffd34d; font-size: 13px; font-weight: 700; letter-spacing: .3px; margin-bottom: 2px; }
+  #qdlg .say { margin: 14px 0; font-size: 16px; line-height: 1.6; color: #eef2f8; }
+  #qdlg .rows, #pnl .rows { display: grid; grid-template-columns: 92px 1fr; gap: 8px 12px; margin: 12px 0 4px; font-size: 16px; align-items: center; }
+  #qdlg .rows span, #pnl .rows span { color: #9aa5ba; font-size: 14px; }
+  #qdlg .rows b, #pnl .rows b { font-weight: 800; }
+  .qbar { height: 10px; border-radius: 5px; background: #343a4c; overflow: hidden; margin-top: 4px; } .qbar i { display: block; height: 100%; background: #4cc27a; }
+  #qdlg .btns { display: flex; gap: 10px; margin-top: 16px; }
+  #qdlg button { flex: 1; font: inherit; font-size: 16px; font-weight: 800; padding: 12px; border: 0; border-radius: 12px; cursor: pointer; background: #ffd34d; color: #222; }
   #qdlg button.sub { background: #4a5163; color: #fff; }
+  #pnl h2 { margin: 0 0 14px; color: #ffd34d; font-size: 24px; display: flex; justify-content: space-between; align-items: baseline; } #pnl h2 small { font-size: 13px; color: #9aa5ba; font-weight: 600; }
+  #pnl h4 { margin: 18px 0 8px; font-size: 14px; color: #9aa5ba; font-weight: 700; border-top: 1px solid #343a4c; padding-top: 14px; }
+  #pnl .sk { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid #343a4c; } #pnl .sk .nm { font-size: 17px; font-weight: 800; } #pnl .sk .ds { font-size: 14px; color: #aab3c5; margin-top: 2px; } #pnl .sk .dots { color: #ffd34d; letter-spacing: 2px; margin-left: 6px; }
+  #pnl button { padding: 10px 14px; border: 0; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; color: #fff; }
   #shop { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 380px; display: none; background: rgba(24,27,36,.96); color: #fff; border-radius: 16px; padding: 16px 18px; z-index: 15; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
   #shop h3 { margin: 0 0 4px; color: #ffd34d; font-size: 18px; }
   #shop .sub { font-size: 12.5px; color: #aab3c5; margin-bottom: 10px; }
@@ -331,6 +339,34 @@ function groundAt(x, z, y) {
   colliders.forEach((c) => { if (c.h <= y + 0.05 && c.h < 1.7 && x > c.minX && x < c.maxX && z > c.minZ && z < c.maxZ) g = Math.max(g, c.h); });
   return g;
 }
+// 🪑 Poly Haven 모델(polyhaven.com · CC0) — 상자로 만든 가구 · 사물의 겉모습을 실제 모델로 바꾼다. 충돌 · 들기 · 던지기는 그대로다
+const PH = { 책상: 'metal_office_desk', 의자: 'modern_arm_chair_01', 소파: 'sofa_03', 상자: 'wooden_crate_02', 탁자: 'modern_coffee_table_01', 화분: 'potted_plant_04', 커피: 'CoffeeCart_01' };
+const PH_KEEP_RATIO = { 화분: true, 의자: true, 커피: true }; // 이 종류는 비율을 지킨다(높이에 맞춤)
+const phStatic = []; // 움직이지 않는 사물: { kind, meshes }
+function phFit(g, meshes, model, kind) {
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(); const box = new THREE.Box3(); let top = null; let topY = -1e9;
+  meshes.forEach((m) => { if (!m.isMesh) return; m.updateWorldMatrix(true, false); m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld).applyMatrix4(inv); box.union(b); if (b.max.y > topY) { topY = b.max.y; top = b; } });
+  if (box.isEmpty()) return;
+  const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
+  const m = model.clone(true); const pivot = new THREE.Group(); pivot.add(m);
+  let mb = new THREE.Box3().setFromObject(pivot); let ms = mb.getSize(new THREE.Vector3());
+  let rot = (size.x >= size.z) === (ms.x >= ms.z) ? 0 : Math.PI / 2; // 긴 쪽을 맞춘다
+  if (top) { const tc = top.getCenter(new THREE.Vector3()); const dx = tc.x - c.x; const dz = tc.z - c.z; // 가장 높은 조각(등받이)이 있는 쪽 = 뒤. 모델의 뒤는 -Z 로 본다
+    if (Math.hypot(dx, dz) > 0.06) rot = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? -Math.PI / 2 : Math.PI / 2) : (dz > 0 ? Math.PI : 0); }
+  pivot.rotation.y = rot; pivot.updateMatrixWorld(true); mb = new THREE.Box3().setFromObject(pivot); ms = mb.getSize(new THREE.Vector3());
+  const wrap = new THREE.Group(); wrap.add(pivot);
+  if (PH_KEEP_RATIO[kind]) wrap.scale.setScalar(size.y / ms.y); else wrap.scale.set(size.x / ms.x, size.y / ms.y, size.z / ms.z);
+  const mc = mb.getCenter(new THREE.Vector3());
+  wrap.position.set(c.x - mc.x * wrap.scale.x, box.min.y - mb.min.y * wrap.scale.y, c.z - mc.z * wrap.scale.z);
+  meshes.forEach((x) => { if (x.isMesh) x.visible = false; }); g.add(wrap); wrap.userData.ph = true;
+}
+async function skinWorld() {
+  if (OPT.quality === 'low') return; // 화질 「낮음」에서는 상자 모양 그대로(가볍게)
+  const lib = {};
+  await Promise.all(Object.entries(PH).map(async ([kind, id]) => { try { const g = await new GLTFLoader().loadAsync(`assets/env/polyhaven/${id}/${id}.gltf`); g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); lib[kind] = g.scene; } catch (e) { console.warn('모델 없음', id, e); } }));
+  props.forEach((pr) => { const model = lib[pr.name]; if (!model || pr.broken) return; try { phFit(pr.g, pr.g.children.filter((x) => x.isMesh), model, pr.name); } catch (e) { console.warn('모델 입히기 실패', pr.name, e); } });
+  phStatic.forEach((st) => { const model = lib[st.kind]; if (!model) return; try { const g = new THREE.Group(); scene.add(g); phFit(g, st.meshes, model, st.kind); } catch (e) { console.warn('모델 입히기 실패', st.kind, e); } });
+}
 // 들고 던질 수 있는 가구 — beginProp() 과 endProp() 사이에 만든 mesh 들을 한 덩어리로 묶는다
 const props = [];
 let propBuf = null; let propCol0 = 0;
@@ -515,8 +551,8 @@ mesh(new THREE.BoxGeometry(2.6, 1.05, 0.7), std(0xffffff, { roughness: 0.3 }), 0
 addCollider(0, 11.2, 2.6, 0.7, 1.08);
 zoneLabel('🚪 로비 · 안내', 0, 12.3);
 [[-35.2, -8.2], [35.2, -8.2], [-35.2, 7.8], [35.2, 7.8], [-35.2, 12.8], [35.2, 12.8], [-35.2, -12.8], [35.2, -12.8]].forEach(([x, z]) => { // 남쪽 벽 x ±7 화분 2개는 무기고 · 화장실 자리라 뺐다
-  mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.5, 16), std(0x8b5a3c), x, 0.25, z);
-  mesh(new THREE.SphereGeometry(0.5, 14, 10), std(0x4f9a55, { roughness: 0.9 }), x, 0.95, z);
+  phStatic.push({ kind: '화분', meshes: [mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.5, 16), std(0x8b5a3c), x, 0.25, z),
+    mesh(new THREE.SphereGeometry(0.5, 14, 10), std(0x4f9a55, { roughness: 0.9 }), x, 0.95, z)] });
   addCollider(x, z, 0.6, 0.6, 1.3);
 });
 
@@ -597,7 +633,7 @@ function equip(kind) {
     const wl = new THREE.PointLight(0xffc27a, 12, 16, 1.6); wl.position.set(31.5, 2.3, 2); scene.add(wl);
     [[-34.6, -9], [-34.8, 10.5], [-28.6, -12.6]].forEach(([x, z]) => { const n = mesh(new THREE.SphereGeometry(0.55, 14, 10), std(0x3fae4c, { emissive: 0x2bd44a, emissiveIntensity: 0.9, roughness: 0.4 }), x, 0.3, z, { cast: false }); n.scale.set(1, 0.6, 1); }); }
   // 휴게실: 커피 머신 · 흡연 자리 — 앞에서 F
-  { mesh(new THREE.BoxGeometry(0.7, 1.5, 0.6), std(0x2b2f3a, { roughness: 0.4, metalness: 0.5 }), SPOT.coffee.x + 0.6, 0.75, SPOT.coffee.z); mesh(new THREE.BoxGeometry(0.1, 0.5, 0.4), std(0xff7a3d, { emissive: 0xff7a3d, emissiveIntensity: 0.6 }), SPOT.coffee.x + 0.22, 1.1, SPOT.coffee.z); addCollider(SPOT.coffee.x + 0.6, SPOT.coffee.z, 0.7, 0.6, 1.5);
+  { phStatic.push({ kind: '커피', meshes: [mesh(new THREE.BoxGeometry(0.7, 1.5, 0.6), std(0x2b2f3a, { roughness: 0.4, metalness: 0.5 }), SPOT.coffee.x + 0.6, 0.75, SPOT.coffee.z), mesh(new THREE.BoxGeometry(0.1, 0.5, 0.4), std(0xff7a3d, { emissive: 0xff7a3d, emissiveIntensity: 0.6 }), SPOT.coffee.x + 0.22, 1.1, SPOT.coffee.z)] }); addCollider(SPOT.coffee.x + 0.6, SPOT.coffee.z, 0.7, 0.6, 1.5);
     mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.9, 14), std(0x7d848f, { roughness: 0.4, metalness: 0.7 }), SPOT.smoke.x + 0.5, 0.45, SPOT.smoke.z); addCollider(SPOT.smoke.x + 0.5, SPOT.smoke.z, 0.4, 0.4, 0.9);
     const l1 = textSprite('☕ 커피 · F', { bg: 'rgba(20,24,34,.82)', fg: '#ffb86b', w: 300, h: 76, scale: 1.0, font: 38 }).sprite; l1.position.set(SPOT.coffee.x + 0.6, 1.95, SPOT.coffee.z); scene.add(l1);
     const l2 = textSprite('🚬 흡연 · F', { bg: 'rgba(20,24,34,.82)', fg: '#c9d1dc', w: 300, h: 76, scale: 1.0, font: 38 }).sprite; l2.position.set(SPOT.smoke.x + 0.5, 1.4, SPOT.smoke.z); scene.add(l2); }
@@ -948,6 +984,37 @@ function addKickSide(obj, clips, SD, clipName) {
     clips[clipName] = new THREE.AnimationClip(clipName, DUR, tracks);
   } catch (e) { console.warn('발차기 동작 만들기 실패', e); }
 }
+// Mixamo 동작(mixamo.com 에서 받은 FBX · 뼈 이름 mixamorig*) — 같은 방식으로 옮겨 심는다. 파일이 없으면 손으로 만든 동작을 그대로 쓴다
+const MX_FILES = { weaveL: 'Standing_Dodge_Left', weaveR: 'Standing_Dodge_Right', backstep: 'Standing_Dodge_Backward', kick: 'Mma_Kick', kickL: 'Roundhouse_Kick', climb: 'Climbing_To_Top', vaultM: 'Vault_Over_Box' };
+const MX_FIT = { kick: 0.62, kickL: 0.62 };   // 공격 판정 시간에 맞춰 길이를 줄인다
+const MX_KEEP_Y = { vaultM: true, kick: true, kickL: true }; // 그 밖의 동작은 골반 높이도 고정(이동은 게임이 한다)
+const mxn = (n) => `mixamorig${n}`;
+const MX_PAIRS = [['Hips', 'Bip01_Pelvis', 'Spine'], ['Spine', 'Bip01_Spine', 'Spine1'], ['Spine1', 'Bip01_Spine1', 'Spine2'], ['Spine2', 'Bip01_Spine2', 'Neck'], ['Neck', 'Bip01_Neck', 'Head'], ['Head', 'Bip01_Head', null]];
+[['Left', 'L'], ['Right', 'R']].forEach(([m, S]) => MX_PAIRS.push([`${m}Shoulder`, `Bip01_${S}_Clavicle`, `${m}Arm`], [`${m}Arm`, `Bip01_${S}_UpperArm`, `${m}ForeArm`], [`${m}ForeArm`, `Bip01_${S}_Forearm`, `${m}Hand`], [`${m}Hand`, `Bip01_${S}_Hand`, null],
+  [`${m}UpLeg`, `Bip01_${S}_Thigh`, `${m}Leg`], [`${m}Leg`, `Bip01_${S}_Calf`, `${m}Foot`], [`${m}Foot`, `Bip01_${S}_Foot`, `${m}ToeBase`], [`${m}ToeBase`, `Bip01_${S}_Toe0`, null]));
+const MX_CFG = { pairs: MX_PAIRS.map(([a, b, c]) => [mxn(a), b, c && mxn(c)]), pelvis: mxn('Hips'), leg: ['LeftUpLeg', 'LeftLeg', 'LeftFoot'].map(mxn), ball: ['LeftToeBase', 'RightToeBase'].map(mxn) };
+async function loadMixamo() {
+  try {
+    const got = await Promise.all(Object.entries(MX_FILES).map(async ([k, n]) => [k, await new FBXLoader().loadAsync(`assets/anims/mixamo/${n}.fbx`)]));
+    const scene = got[0][1]; const hips = scene.getObjectByName(mxn('Hips')); if (!hips) throw new Error('뼈 이름이 다름');
+    const rest = []; scene.traverse((o) => { if (o.isBone) rest.push(new THREE.QuaternionKeyframeTrack(`${o.name}.quaternion`, [0, 1], [...o.quaternion.toArray(), ...o.quaternion.toArray()]), new THREE.VectorKeyframeTrack(`${o.name}.position`, [0, 1], [...o.position.toArray(), ...o.position.toArray()])); });
+    const h0 = hips.position.toArray(); const clips = {};
+    got.forEach(([k, o]) => { const c = o.animations.slice().sort((a, b) => b.duration - a.duration)[0]; if (!c) return;
+      const tr = c.tracks.find((t) => t.name === `${mxn('Hips')}.position`); // 제자리 동작으로: 골반의 앞뒤 · 좌우 이동을 지운다
+      if (tr) for (let i = 0; i < tr.values.length; i += 3) { tr.values[i] = h0[0]; tr.values[i + 2] = h0[2]; if (!MX_KEEP_Y[k]) tr.values[i + 1] = h0[1]; }
+      c.name = k; clips[k] = c; });
+    return { scene, mixer: new THREE.AnimationMixer(scene), tpose: new THREE.AnimationClip('mxRest', 1, rest), cfg: MX_CFG, clips };
+  } catch (e) { console.warn('Mixamo 동작 없음 — 기본 동작 사용', e); return null; }
+}
+function addMixamo(obj, clips) {
+  const mx = LIB.mx; if (!mx) return;
+  try {
+    const rig = makeRig(mx, obj);
+    Object.entries(mx.clips).forEach(([k, c]) => { const out = retarget(mx, c, rig); const fit = MX_FIT[k];
+      if (fit && out.duration > fit) { const r = fit / out.duration; const seen = new Set(); out.tracks.forEach((t) => { if (seen.has(t.times)) return; seen.add(t.times); for (let i = 0; i < t.times.length; i++) t.times[i] *= r; }); out.duration = fit; } // 트랙들이 시간 배열을 함께 쓰므로 한 번만 줄인다
+      clips[k] = out; });
+  } catch (e) { console.warn('Mixamo 동작 옮기기 실패', e); }
+}
 function makeRig(src, obj) {
   const C = src.cfg || RT_CFG;
   const skinned = []; obj.traverse((o) => { if (o.isSkinnedMesh) skinned.push(o); });
@@ -1262,7 +1329,9 @@ function questTalk() {
   const btn = (row, txt, fn, main) => { const b = document.createElement('button'); b.textContent = txt; b.className = main ? 'main' : 'sub'; b.onclick = fn; row.appendChild(b); };
   if (MODE.mode === 'team') { el('div', 'say', '「팀전에서는 임무가 없습니다. 상대 팀과 싸워 주세요.」'); btn(btns(), '닫기 (Esc)', closeQuest, true); return; }
   if (!quest.list.length) { el('div', 'say', '지금은 줄 임무가 없습니다.'); btn(btns(), '닫기 (Esc)', closeQuest, true); return; }
-  const card = (t) => { const c = el('div', 'tk'); const k = document.createElement('b'); k.textContent = `${t.key} `; c.appendChild(k); c.appendChild(document.createTextNode(`${t.title} · ${t.status}`)); };
+  const card = (t) => { const c = el('div', 'tk'); const k = document.createElement('b'); k.textContent = `${t.key} · ${t.status}`; c.appendChild(k); c.appendChild(document.createTextNode(t.title)); };
+  const info = (q) => { const r = el('div', 'rows'); const row = (a, b) => { const x = document.createElement('span'); x.textContent = a; const y = document.createElement('b'); y.textContent = b; r.appendChild(x); r.appendChild(y); return y; }; // 할 일 · 보상 · 진행을 줄마다 따로
+    row('🎯 할 일', `${q.label} ${q.need}`); row('💰 보상', `${q.reward} 코인`); const y = row('📊 진행', `${Math.min(q.got, q.need)} / ${q.need}`); const bar = document.createElement('div'); bar.className = 'qbar'; const i = document.createElement('i'); i.style.width = `${Math.min(100, (q.got / q.need) * 100)}%`; bar.appendChild(i); y.appendChild(bar); };
   if (!quest.cur) {
     const base = quest.list[quest.idx % quest.list.length];
     const K = QUEST_KINDS[quest.idx % QUEST_KINDS.length];
@@ -1271,18 +1340,18 @@ function questTalk() {
     if (K.pick) { const c = fighters.filter((o) => !o.isPlayer && o.def.npc && !o.def.flee); q.who = c.length ? c[Math.floor(Math.random() * c.length)].def.role : 'NPC'; }
     q.reward = Math.max(40, 40 + q.need * 30 + (K.bonus || 0)); q.label = K.label(q);
     const t = { key: base.key, title: K.title ? K.title(q) : base.title, status: base.status }; q.t = t;
-    card(t);
-    el('div', 'say', `「이 일 좀 처리해 주세요. ${K.ask(q)} 💰 ${q.reward} 드립니다.」`);
+    card(t); info(q);
+    el('div', 'say', `「이 일 좀 처리해 주세요. ${K.ask(q)}」`);
     const r = btns();
     btn(r, '수락 (F)', () => { quest.idx += 1; quest.cur = q; log(`📋 퀘스트 수락: ${t.key} · ${q.label} ${q.need} · 보상 💰 ${q.reward}`); closeQuest(); refreshBoards(); }, true);
     btn(r, '다음에 (Esc)', closeQuest, false);
   } else if (quest.cur.got >= quest.cur.need) {
-    const q = quest.cur; card(q.t);
+    const q = quest.cur; card(q.t); info(q);
     el('div', 'say', `「수고했습니다! 약속한 💰 ${q.reward} 입니다.」`);
     btn(btns(), '보상 받기 (F)', () => { quest.cur = null; quest.done += 1; addCoins(q.reward, `퀘스트 ${q.t.key} 완료`); reportEvent('quest'); closeQuest(); refreshBoards(); }, true);
   } else {
-    const q = quest.cur; card(q.t);
-    el('div', 'say', `「${q.label} — 아직 ${q.got} / ${q.need} 입니다. 다 채우고 돌아오세요.」`);
+    const q = quest.cur; card(q.t); info(q);
+    el('div', 'say', '「아직 다 못 채웠네요. 다 채우고 돌아오세요.」');
     btn(btns(), '확인 (F)', closeQuest, true);
   }
 }
@@ -2096,7 +2165,7 @@ function updateBugs(dt) {
   });
 }
 // 🌀 피하기(Q · E 위빙 / X 백스텝) · 🛡 패링(맞기 직전 G) · ⚡ 카운터(패링 직후 공격)
-const DODGE = { dur: 0.36, side: 1.0, back: 1.3, iframe: 0.3, cd: 0.6 }; let dodgeCd = 0;
+const DODGE = { dur: 0.5, side: 1.0, back: 1.3, iframe: 0.3, cd: 0.6 }; let dodgeCd = 0;
 const PARRY = { win: 260, counterMs: 1500, counter: 1.6 }; let guardAt = -9999; let counterUntil = 0;
 const SLIDE_HIT = { dmg: 14, r: 1.0 };
 function startDodge(side) { // -1 왼쪽 · 1 오른쪽 · 0 뒤
@@ -2132,7 +2201,7 @@ function learnSkill(id) {
 }
 // 🎒 인벤토리(I) · 🌳 스킬 트리(T) 창
 const pnl = document.createElement('div'); pnl.id = 'pnl'; let pnlKind = null;
-pnl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:none;z-index:18;width:440px;max-width:92vw;background:#232733;color:#fff;border-radius:18px;padding:22px 26px;box-shadow:0 10px 40px rgba(0,0,0,.55);font-size:15px';
+pnl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:none;z-index:18;width:480px;max-width:92vw;max-height:86vh;overflow:auto;background:#1d212c;color:#fff;border:1px solid #3a4154;border-radius:18px;padding:24px 26px;box-shadow:0 10px 40px rgba(0,0,0,.6);font-size:16px';
 document.body.appendChild(pnl);
 function showPnl(kind) {
   if (!kind || kind === pnlKind) { pnl.style.display = 'none'; pnlKind = null; return; }
@@ -2140,21 +2209,19 @@ function showPnl(kind) {
   pnlKind = kind; pnl.style.display = 'block'; if (document.pointerLockElement) document.exitPointerLock(); renderPnl();
 }
 function renderPnl() {
-  const btnCss = 'padding:8px 12px;border:0;border-radius:10px;font:inherit;cursor:pointer;color:#fff;';
   if (pnlKind === 'inv') {
     const ws = Object.entries(WEAPONS).filter(([id]) => inv.owned.has(id) || (id === 'gun' && gunState.owned));
-    pnl.innerHTML = `<h2 style="margin:0 0 12px;color:#ffd34d;font-size:22px">🎒 인벤토리 <span style="font-size:13px;color:#aab3c5">닫기 I · Esc</span></h2>` +
-      `<div style="padding:6px 0">💰 코인 <b>${coins}</b> · 🛡 방어구 <b>${Math.round(inv.armor)}</b> · ❤️ 체력 <b>${Math.ceil(player.hp)} / ${player.maxHp}</b></div>` +
-      `<div style="padding:6px 0">소속 <b>${orgOf(player).name}</b> · 스타일 <b>${myStyle().icon} ${myStyle().name}</b></div>` +
-      `<div style="padding:8px 0 4px;color:#aab3c5">가진 무기 (눌러서 들기)</div><div style="display:flex;flex-wrap:wrap;gap:8px">` +
-      ws.map(([id, w]) => `<button data-w="${id}" style="${btnCss}background:${inv.equip === id ? '#c98a16' : '#3b4152'}">${w.icon} ${w.name}${inv.equip === id ? ' ✔' : ''}</button>`).join('') + '</div>' +
-      `<div style="padding:10px 0 0;color:#aab3c5">무기 · 방어구 · 회복약은 B 상점에서 삽니다</div>`;
+    pnl.innerHTML = '<h2>🎒 인벤토리 <small>닫기 I · Esc</small></h2>' +
+      `<div class="rows"><span>💰 코인</span><b>${coins}</b><span>❤️ 체력</span><b>${Math.ceil(player.hp)} / ${player.maxHp}</b><span>🛡 방어구</span><b>${Math.round(inv.armor)}</b><span>🏢 소속</span><b>${orgOf(player).name}</b><span>🥋 스타일</span><b>${myStyle().icon} ${myStyle().name}</b></div>` +
+      '<h4>가진 무기 — 눌러서 들기</h4><div style="display:flex;flex-wrap:wrap;gap:10px">' +
+      ws.map(([id, w]) => `<button data-w="${id}" style="background:${inv.equip === id ? '#c98a16' : '#3b4152'};outline:${inv.equip === id ? '2px solid #ffd34d' : 'none'}">${w.icon} ${w.name}${inv.equip === id ? ' · 드는 중' : ''}</button>`).join('') + '</div>' +
+      '<h4>무기 · 방어구 · 회복약은 B 상점에서 삽니다</h4>';
     pnl.querySelectorAll('[data-w]').forEach((b) => { b.onclick = () => { equip(b.dataset.w); renderPnl(); }; });
   } else {
-    pnl.innerHTML = `<h2 style="margin:0 0 4px;color:#ffd34d;font-size:22px">🌳 스킬 트리 <span style="font-size:13px;color:#aab3c5">닫기 T · Esc</span></h2><div style="color:#aab3c5;margin-bottom:10px">가진 코인 💰 <b style="color:#fff">${coins}</b> · 단계마다 ${SKILL_COST.join(' → ')}</div>` +
+    pnl.innerHTML = `<h2>🌳 스킬 트리 <small>닫기 T · Esc</small></h2><div class="rows"><span>💰 가진 코인</span><b>${coins}</b><span>단계별 값</span><b>${SKILL_COST.join(' → ')}</b></div>` +
       Object.entries(SKILLS).map(([id, sk]) => { const lv = skillLv(id); const max = lv >= SKILL_COST.length; const can = !max && coins >= SKILL_COST[lv];
-        return `<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #343a4c"><div style="flex:1"><b>${sk.name}</b> <span style="color:#ffd34d">${'●'.repeat(lv)}${'○'.repeat(SKILL_COST.length - lv)}</span><div style="font-size:13px;color:#aab3c5">${sk.desc} (단계마다)</div></div>` +
-          `<button data-s="${id}" ${can ? '' : 'disabled'} style="${btnCss}background:${can ? '#2f8f5b' : '#3b4152'};opacity:${can ? 1 : 0.55}">${max ? '끝까지 배움' : `배우기 💰 ${SKILL_COST[lv]}`}</button></div>`; }).join('');
+        return `<div class="sk"><div style="flex:1"><div class="nm">${sk.name}<span class="dots">${'●'.repeat(lv)}${'○'.repeat(SKILL_COST.length - lv)}</span></div><div class="ds">${sk.desc} · 단계마다</div></div>` +
+          `<button data-s="${id}" ${can ? '' : 'disabled'} style="background:${can ? '#2f8f5b' : '#3b4152'};opacity:${can ? 1 : 0.6}">${max ? '끝까지 배움' : `배우기 💰 ${SKILL_COST[lv]}`}</button></div>`; }).join('');
     pnl.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { learnSkill(b.dataset.s); renderPnl(); }; });
   }
 }
@@ -2622,7 +2689,7 @@ function chooseAnim(f) {
   if (f.ko > 0 || f.down > 0) return;
   if (f.once && !onceDone(f)) return;
   if (f.atk || f.pick || f.roll || f.emote || f.dodge) return;
-  if (f.vault) { playAnim(f, f.actions.climb ? 'climb' : 'jumpAir', { fade: 0.1 }); return; } // 장애물 넘기 = 기어오르는 동작
+  if (f.vault) { playAnim(f, f.vault.type === 'over' && f.actions.vaultM ? 'vaultM' : f.actions.climb ? 'climb' : 'jumpAir', { fade: 0.1 }); return; } // 장애물 넘기 = 기어오르는 동작
   if (f.slide) return;
   if (f.vy !== 0) { playAnim(f, f.dj && f.actions.flip ? 'flip' : 'jumpAir', { fade: 0.12 }); return; } // 2단 점프 = 닌자 점프 자세
   if (f.isPlayer && act.guard) { playAnim(f, 'guard', { once: true, fade: 0.12 }); return; }
@@ -2727,7 +2794,7 @@ async function spawnRemote(id, s) {
     const rig = makeRig(LIB.src, obj);
     const clips = {};
     Object.entries(LIB.srcClips).forEach(([k, c]) => { clips[k] = retarget(LIB.src, c, rig); });
-    addKick(obj, clips);
+    addKick(obj, clips); addMixamo(obj, clips);
     Object.assign(clips, LIB.rbClips[sx]);
     obj.scale.setScalar(0.01);
     if (MP.others.get(id) !== o) return; // 불러오는 동안 나갔다
@@ -3075,9 +3142,9 @@ async function loadAll() {
     await Promise.all(Object.entries(RB_CLIPS).map(async ([k, n]) => { rbClips[sx][k] = await loadRbClip(sx, n); }));
     step(`걷기 · 뛰기 동작 (${sx === 'm' ? '남' : '여'})`);
   }));
-  Object.assign(LIB, { src, srcClips, rbClips });
+  Object.assign(LIB, { src, srcClips, rbClips, mx: await loadMixamo() });
   await creatorDone; // 캐릭터 만들기에서 「입장」을 누를 때까지 기다린다
-  spawnBugs();
+  spawnBugs(); skinWorld(); // 가구 모델은 기다리지 않고 뒤에서 입힌다
   PLAYER_DEF.file = profile.file; PLAYER_DEF.role = displayName(profile.dept, profile.nick || '나', profile.title, profile.rank);
   document.getElementById('me-name').textContent = PLAYER_DEF.role.replace('‹', ' · ').replace('›', '');
   const sexes2 = [...new Set(ROSTER.map((d) => (/Female/.test(d.file) ? 'f' : 'm')))];
@@ -3093,7 +3160,7 @@ async function loadAll() {
     const rig = makeRig(src, obj);
     const clips = {};
     Object.entries(srcClips).forEach(([k, c]) => { clips[k] = retarget(src, c, rig); });
-    addKick(obj, clips);
+    addKick(obj, clips); addMixamo(obj, clips);
     Object.assign(clips, rbClips[/Female/.test(def.file) ? 'f' : 'm']);
     step(`동작 옮기기 ${def.role}`);
     obj.scale.setScalar(0.01); // 모델 단위가 cm 다
@@ -3253,7 +3320,7 @@ else { document.getElementById('loading').style.display = 'none'; openCreator(fa
   window.__ready = true;
 })();
 applyOpt(); // 저장된 옵션(화질 · 소리) 적용
-window.__debug = { startDodge, DODGE, PARRY, SKILLS, skill, skillLv, learnSkill, showPnl, get pnlKind() { return pnlKind; }, get counterUntil() { return counterUntil; }, set guardAt(v) { guardAt = v; }, displayName, loseCoins, DEATH_TAX, OPT, toggleOptions, optOpen, overlayOpen, inLounge, ORGS, orgOf, FLEE, QUEST_KINDS, questCount, bugs, BUG, hitBugs, startEmote, nearSpot, SPOT, ROOM, NPC_AI, inOffice, get emote() { return emote; }, emoteCd, MODE, teamOf, ally, applyMode, openMode, updateNpc, sfx, SFX, knockProp, autoTarget, drops, dropCoins, comboAttack, combo, COMBOS, respawnNow, get deadAt() { return deadAt; }, props, grabOrThrow, get held() { return held; }, STYLES, FXS, toggleKeys, LIB, moveRegen, quest, questTalk, QUEST_SPOT, giveCoins, get coins() { return coins; }, addCoins, buy, SHOP, stat, toggleShop, refreshBoards, sta, GUARD, damage, say, inv, equip, nearItem, ITEM_SPOTS, heldMeshes, myVest, MP, profile, healPacks, REGEN, get reserve() { return reserve; }, nearAmmo, nearMirror, openCreator, MOVE, camera, get player() { return player; }, fighters, tickets, aim, cam, keys, act, colliders, gunState, GUN_TILT, GUN_SPOT, findCover, toggleCover, toggleCrouch, startRoll, groundAt, vaultTarget, jumpOrVault, startSlide, interact, startAttack, startReload, shoot, playAnim, busy };
+window.__debug = { LIB, QUEST_SPOT, props, phStatic, startDodge, DODGE, PARRY, SKILLS, skill, skillLv, learnSkill, showPnl, get pnlKind() { return pnlKind; }, get counterUntil() { return counterUntil; }, set guardAt(v) { guardAt = v; }, displayName, loseCoins, DEATH_TAX, OPT, toggleOptions, optOpen, overlayOpen, inLounge, ORGS, orgOf, FLEE, QUEST_KINDS, questCount, bugs, BUG, hitBugs, startEmote, nearSpot, SPOT, ROOM, NPC_AI, inOffice, get emote() { return emote; }, emoteCd, MODE, teamOf, ally, applyMode, openMode, updateNpc, sfx, SFX, knockProp, autoTarget, drops, dropCoins, comboAttack, combo, COMBOS, respawnNow, get deadAt() { return deadAt; }, props, grabOrThrow, get held() { return held; }, STYLES, FXS, toggleKeys, LIB, moveRegen, quest, questTalk, QUEST_SPOT, giveCoins, get coins() { return coins; }, addCoins, buy, SHOP, stat, toggleShop, refreshBoards, sta, GUARD, damage, say, inv, equip, nearItem, ITEM_SPOTS, heldMeshes, myVest, MP, profile, healPacks, REGEN, get reserve() { return reserve; }, nearAmmo, nearMirror, openCreator, MOVE, camera, get player() { return player; }, fighters, tickets, aim, cam, keys, act, colliders, gunState, GUN_TILT, GUN_SPOT, findCover, toggleCover, toggleCrouch, startRoll, groundAt, vaultTarget, jumpOrVault, startSlide, interact, startAttack, startReload, shoot, playAnim, busy };
 animate();
 </script>
 </body>
