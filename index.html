@@ -89,6 +89,7 @@
   #me .bar.sta { height: 12px; }
   #me .gauge { display: grid; grid-template-columns: 26px 1fr 76px; gap: 8px; align-items: center; margin: 5px 0; font-size: 13px; font-weight: 800; }
   #me .gauge .bar { margin: 0; } #me .gauge b { color: #ff8a8a; } #me .gauge span { text-align: right; }
+  #me .gauge.gd b, #me .gauge.gd span { color: #ffd34d; } #me .gauge.gd .bar i { background: #ffd34d; } #me .gauge.gd.lock b, #me .gauge.gd.lock span { color: #ff5b5b; } #me .gauge.gd.lock .bar i { background: #7a8496; }
   #me .gauge.sp b, #me .gauge.sp span { color: #7fd0ff; } #me .gauge.sp.low b, #me .gauge.sp.low span { color: #ff9a4d; } #me .bar.sta.low i { background: #ff9a4d; }
   #me .bar.sta i { background: #4dc3ff; }
   #me .bar.sta.lock i { background: #7a8496; }
@@ -155,7 +156,9 @@
 <div id="me"><div>🧑‍💻 <span id="me-name">나</span> <span style="float:right;color:#ffd34d">💰 <span id="coins">0</span></span></div>
   <div class="gauge"><b>HP</b><div class="bar"><i id="me-bar" style="width:100%"></i></div><span id="me-hp">100 / 100</span></div>
   <div class="gauge sp" id="me-sta-row" title="기력(스태미나)"><b>SP</b><div class="bar sta" id="me-sta-wrap"><i id="me-sta" style="width:100%"></i></div><span id="me-sta-txt">100 / 100</span></div>
-  <div class="ammo"><span id="wpn">✊</span> <span id="ammo">12 / 12</span> <span id="armor" style="font-size:14px;color:#9fd9b0"></span> <span id="reload" style="font-size:13px;color:#ffd34d"></span></div></div>
+  <div class="gauge gd" id="me-grd-row" title="가드량"><b>GD</b><div class="bar sta"><i id="me-grd" style="width:100%"></i></div><span id="me-grd-txt">100 / 100</span></div>
+  <div class="ammo"><span id="wpn">✊</span> <span id="ammo">12 / 12</span> <span id="armor" style="font-size:14px;color:#9fd9b0"></span> <span id="reload" style="font-size:13px;color:#ffd34d"></span></div>
+  <div id="me-inj" style="font-size:13px;font-weight:800;color:#ff8a5a;min-height:0"></div></div>
 <div id="prompt"></div>
 <div id="online"></div>
 <div id="shop"></div>
@@ -806,12 +809,12 @@ const profile = (() => { try { return { file: 'Male_Adult_17', nick: '나', dept
 const displayName = (dept, nick, title = '', rank = '') => `${dept ? `[${dept}] ` : ''}${nick}${rank ? ` ${rank}` : ''}${title ? `‹${title}›` : ''}`; // ‹칭호› 는 이름표 아래 작은 글씨로 따로 그린다
 // 격투 스타일 — 장점과 약점이 하나씩. punch · kick = 피해 배수, pspd · kspd = 동작 속도 배수, def = 받는 피해 배수
 const STYLES = { // punch · kick = 피해 배수, pspd · kspd = 속도 배수, a = 기본 공격에 쓰는 동작
-  boxing: { sta: 110, name: '복싱', icon: '🥊', group: '타격', punch: 1.2, kick: 0.8, pspd: 1.2, kspd: 0.9, reach: 0, def: 1, a: { jab: 'mxJab', cross: 'mxCross', hook: 'mxHook' }, desc: '주먹이 세고 빠르다 · 발차기는 약하다' },
-  taekwondo: { sta: 100, name: '태권도', icon: '🦵', group: '타격', punch: 0.85, kick: 1.25, pspd: 1, kspd: 1.2, reach: 0.2, def: 1, a: { jab: 'mxJab', cross: 'mxCross' }, desc: '발차기가 세고 빠르고 길다 · 주먹은 약하다' },
-  muaythai: { sta: 105, name: '무에타이', icon: '🐘', group: '타격', punch: 1.05, kick: 1.15, pspd: 1.05, kspd: 1.05, reach: 0, def: 1, a: { jab: 'mxJab', cross: 'elbow', hook: 'mxHook' }, desc: '팔꿈치 · 무릎 · 로우킥 · 손발이 고르게 세다' },
-  mma: { sta: 110, name: '종합격투기', icon: '🥋', group: '종합', punch: 1.1, kick: 1.1, pspd: 1.1, kspd: 1.1, reach: 0, def: 1, a: { jab: 'mxJab', cross: 'mxCross', hook: 'mxHook' }, desc: 'UFC 식 · 타격과 메치기를 모두 쓴다' },
-  wrestling: { sta: 90, name: '레슬링', icon: '🤼', group: '잡기', punch: 0.9, kick: 0.85, pspd: 0.9, kspd: 0.9, reach: 0, def: 1, throw: true, body: 2, hp: 130, a: { jab: 'headbutt', hook: 'slam' }, desc: '체력 130 · K = 메치기(무조건 넘어짐) · 동작은 느리다' },
-  hapkido: { sta: 120, name: '합기도', icon: '☯️', group: '잡기', punch: 0.9, kick: 1, pspd: 1, kspd: 1, reach: 0.1, def: 1, throw2: true, parry: 80, counter: 1.9, a: { jab: 'mxJab', cross: 'mxCross', hook: 'slam', kick: 'crescent' }, desc: '패링이 쉽고 카운터가 세다(×1.9) · K K = 던지기' },
+  boxing: { guard: 100, sta: 110, name: '복싱', icon: '🥊', group: '타격', punch: 1.2, kick: 0.8, pspd: 1.2, kspd: 0.9, reach: 0, def: 1, a: { jab: 'mxJab', cross: 'mxCross', hook: 'mxHook' }, desc: '주먹이 세고 빠르다 · 발차기는 약하다' },
+  taekwondo: { guard: 80, sta: 100, name: '태권도', icon: '🦵', group: '타격', punch: 0.85, kick: 1.25, pspd: 1, kspd: 1.2, reach: 0.2, def: 1, a: { jab: 'mxJab', cross: 'mxCross' }, desc: '발차기가 세고 빠르고 길다 · 주먹은 약하다' },
+  muaythai: { guard: 100, sta: 105, name: '무에타이', icon: '🐘', group: '타격', punch: 1.05, kick: 1.15, pspd: 1.05, kspd: 1.05, reach: 0, def: 1, a: { jab: 'mxJab', cross: 'elbow', hook: 'mxHook' }, desc: '팔꿈치 · 무릎 · 로우킥 · 손발이 고르게 세다' },
+  mma: { guard: 100, sta: 110, name: '종합격투기', icon: '🥋', group: '종합', punch: 1.1, kick: 1.1, pspd: 1.1, kspd: 1.1, reach: 0, def: 1, a: { jab: 'mxJab', cross: 'mxCross', hook: 'mxHook' }, desc: 'UFC 식 · 타격과 메치기를 모두 쓴다' },
+  wrestling: { guard: 130, sta: 90, name: '레슬링', icon: '🤼', group: '잡기', punch: 0.9, kick: 0.85, pspd: 0.9, kspd: 0.9, reach: 0, def: 1, throw: true, body: 2, hp: 130, a: { jab: 'headbutt', hook: 'slam' }, desc: '체력 130 · K = 메치기(무조건 넘어짐) · 동작은 느리다' },
+  hapkido: { guard: 110, sta: 120, name: '합기도', icon: '☯️', group: '잡기', punch: 0.9, kick: 1, pspd: 1, kspd: 1, reach: 0.1, def: 1, throw2: true, parry: 80, counter: 1.9, a: { jab: 'mxJab', cross: 'mxCross', hook: 'slam', kick: 'crescent' }, desc: '패링이 쉽고 카운터가 세다(×1.9) · K K = 던지기' },
 };
 if (profile.style === 'jiujitsu') profile.style = 'wrestling'; // 예전 이름으로 저장된 값
 // 소속 — 맞으면 소속 색 피가 튄다(이름만 쓰고 로고 · 그림은 쓰지 않는다)
@@ -1171,7 +1174,7 @@ function fighterLabel(f) {
   roundRect(ctx, 12, 14, 62, 36, 12, sd ? sd.color : kindColor); // 꼬리표: 팀전이면 팀 색
   ctx.font = `900 21px ${FONT}`; ctx.fillStyle = '#14181f'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(isNpc ? 'NPC' : f.isPlayer ? '나' : '유저', 43, 33);
   ctx.font = `800 27px ${FONT}`; ctx.fillStyle = f.def.npc ? '#ffd34d' : '#5fd38d'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; // 유저 = 초록 · NPC · 더미 = 노랑
-  { const role = f.def.role; const ti = role.indexOf('‹'); const main = (ti < 0 ? role : role.slice(0, ti)) + (f.ko > 0 ? ' 💫' : '') + ['stun', 'slow', 'fear'].filter((k) => fxOn(f, k)).map((k) => ` ${FX[k].icon}`).join(''); const sub = ti < 0 ? '' : role.slice(ti + 1).replace('›', '');
+  { const role = f.def.role; const ti = role.indexOf('‹'); const main = (ti < 0 ? role : role.slice(0, ti)) + (f.ko > 0 ? ' 💫' : '') + ['stun', 'slow', 'fear', 'limp'].filter((k) => (k === 'limp' ? f.fx && f.fx.limp > 0 && !injured(f, 'leg') : fxOn(f, k))).map((k) => ` ${FX[k].icon}`).join('') + (injIcons(f) ? ` ${injIcons(f)}${injWeeks(f)}주` : ''); const sub = ti < 0 ? '' : role.slice(ti + 1).replace('›', '');
     const m = main.match(/^\[([^\]]+)\] (.*)$/); const maxW = c.width - 84 - 16 - (RANK_STARS[f.def.team] ? 70 : 0) - (f.isPlayer || f.s ? 96 : 0); const y = sub ? 24 : 33; let x = 84;
     if (sub) ctx.font = `800 23px ${FONT}`;
     if (m) { const tag = `[${m[1]}] `; ctx.fillStyle = `#${orgOf(f).blood.toString(16).padStart(6, '0')}`; ctx.fillText(tag, x, y); x += ctx.measureText(tag).width; ctx.fillStyle = kindColor; ctx.fillText(m[2], x, y, Math.max(40, maxW - (x - 84))); } // 소속은 소속 색으로
@@ -1181,9 +1184,11 @@ function fighterLabel(f) {
   if (cash !== null) { ctx.fillStyle = '#ffd34d'; ctx.font = `800 20px ${FONT}`; ctx.textAlign = 'right'; ctx.fillText(`💰 ${cash}`, c.width - 16, 33); ctx.textAlign = 'left'; }
   const stars = RANK_STARS[f.def.team] || 0;
   if (stars) { ctx.fillStyle = '#ffd34d'; ctx.font = `800 20px ${FONT}`; ctx.textAlign = 'right'; ctx.fillText('★'.repeat(stars), c.width - 16, 33); }
-  roundRect(ctx, 16, 68, c.width - 32, 14, 7, '#3a3f4c');
+  roundRect(ctx, 16, 68, c.width - 32, 12, 6, '#3a3f4c');
   const p = Math.max(0, f.hp / f.maxHp);
-  roundRect(ctx, 16, 68, Math.max(8, (c.width - 32) * p), 14, 7, p > 0.5 ? '#5fd38d' : p > 0.25 ? '#ffd34d' : '#ff5b5b');
+  roundRect(ctx, 16, 68, Math.max(8, (c.width - 32) * p), 12, 6, p > 0.5 ? '#5fd38d' : p > 0.25 ? '#ffd34d' : '#ff5b5b');
+  const g2 = f.isPlayer ? [sta.v / staMax(), grd.lock > 0 ? 0 : grd.v / grdMax()] : f.s && Number.isFinite(f.s.sp) ? [f.s.sp, f.s.gd] : null; // 나 · 접속자: 기력(파랑) · 가드량(노랑)
+  if (g2) [['#4dc3ff', 84], ['#ffd34d', 96]].forEach(([col, y], i) => { const r = Math.min(1, Math.max(0, g2[i] || 0)); roundRect(ctx, 16, y, c.width - 32, 8, 4, '#3a3f4c'); if (r > 0.01) roundRect(ctx, 16, y, Math.max(8, (c.width - 32) * r), 8, 4, col); });
   tex.needsUpdate = true;
 }
 const ringPoint = () => v3((rand() - 0.5) * (RING * 2 - 2), 0, (rand() - 0.5) * (RING * 2 - 2));
@@ -2020,6 +2025,8 @@ const act = { crouch: false, guard: false, cover: { on: false, c: null, n: v3(1,
 // 가드(G 누르고 있기): 앞에서 오는 피해의 80% 를 막는다. 가드 중 · 막을 때마다 스태미나가 줄고, 0 이 되면 가드가 풀려 잠깐 못 쓴다
 const GUARD = { max: 100, drain: 10, regen: 20, block: 0.8, costPerDmg: 1.5, lock: 2.0 };
 const sta = { v: GUARD.max, lock: 0, warn: 0 };
+const grd = { v: GUARD.max, lock: 0 }; // 🛡 가드량 — 막는 동안 · 막을 때마다 줄고, 0 이 되면 가드가 깨진다. 기력과 따로 센다
+const grdMax = () => myStyle().guard || GUARD.max;
 // ⚡ 기력(스태미나) — 스타일마다 최대치가 다르다. 콤보 마무리 · 특수 동작 · 달리기 · 피하기가 기력을 쓰고, 모자라면 기본 동작만 된다. 가만히 서 있으면 빨리 찬다
 const STA = { combo: 14, special: 8, fly: 18, dodge: 10, slide: 8, roll: 10, sprint: 9, regenIdle: 30, regenMove: 12, pack: 60, packRespawn: 15 };
 const staMax = () => myStyle().sta || GUARD.max;
@@ -2030,19 +2037,20 @@ function useSta(n, why) { // 기력이 모자라면 false — 호출한 쪽은 �
 }
 function updateGuard(f, dt) {
   tickFx(f, dt);
-  sta.lock = Math.max(0, sta.lock - dt);
-  const can = keys.has('g') && sta.v > 0 && sta.lock <= 0 && f.ko <= 0 && !aim.on && (act.guard || !busy(f));
+  grd.lock = Math.max(0, grd.lock - dt);
+  const can = keys.has('g') && grd.v > 0 && grd.lock <= 0 && f.ko <= 0 && !aim.on && (act.guard || !busy(f));
   if (can && !act.guard) { act.cover.on = false; act.crouch = false; }
   act.guard = can;
-  if (act.guard) { sta.v -= GUARD.drain * dt; if (sta.v <= 0) breakGuard(f); }
-  else if (sta.lock <= 0) { const moving = keys.has('w') || keys.has('a') || keys.has('s') || keys.has('d'); const sprint = moving && keys.has('shift') && !act.crouch;
+  if (act.guard) { grd.v -= GUARD.drain * dt; if (grd.v <= 0) breakGuard(f); }
+  else if (grd.lock <= 0) grd.v = Math.min(grdMax(), grd.v + GUARD.regen * dt);
+  { const moving = keys.has('w') || keys.has('a') || keys.has('s') || keys.has('d'); const sprint = moving && keys.has('shift') && !act.crouch;
     if (sprint) { sta.v = Math.max(0, sta.v - STA.sprint * dt); } // 달리면 준다
-    else if (!f.atk) sta.v = Math.min(staMax(), sta.v + (moving ? STA.regenMove : STA.regenIdle) * dt); } // 가만히 쉬면 빨리 찬다
+    else if (!f.atk) sta.v = Math.min(staMax(), sta.v + (moving ? STA.regenMove : STA.regenIdle) * (injured(f, 'body') ? INJ.parts.body.regen : 1) * dt); } // 가만히 쉬면 빨리 찬다
 }
 function breakGuard(f) {
-  sta.v = 0; sta.lock = GUARD.lock; act.guard = false;
+  grd.v = 0; grd.lock = GUARD.lock; act.guard = false;
   playAnim(f, 'guardBreak', { once: true, fade: 0.06, force: true, speed: 1.2 }); f.hitT = 0.7; f.kb = { dir: fwdOf(f.heading).multiplyScalar(-1), t: 0.25, v: 3 }; powText(f.g.position.clone().setY(2.1), '가드 깨짐!', '#ff5a5a'); // 팔이 튕겨 나가며 뒤로 밀린다
-  log('🛡 기력이 바닥나 가드가 풀렸습니다');
+  log('🛡 가드량이 바닥나 가드가 깨졌습니다 · 잠깐 못 막습니다');
 }
 const nearAmmo = (p) => Math.hypot(p.x - AMMO_SPOT.x, p.z - AMMO_SPOT.z) < 1.1;
 const nearMirror = (p) => Math.hypot(p.x - MIRROR_SPOT.x, p.z - MIRROR_SPOT.z) < 1.3;
@@ -2086,7 +2094,9 @@ function interact() {
 // 자동 조준 대상: 거리 안 · 카메라 방향과의 각도(dot) 조건을 만족하는 가장 가까운 상대(NPC · 더미 · 접속자)
 function autoTarget(f, range, minDot) {
   const fw = fwdOf(cam.yaw); let best = null; let bd = range;
-  const see = (o) => { const dx = o.g.position.x - f.g.position.x; const dz = o.g.position.z - f.g.position.z; const d = Math.hypot(dx, dz); if (d < 0.05 || d > bd || (dx * fw.x + dz * fw.z) / d < minDot) return; bd = d; best = o; };
+  // 점수 = 거리 + 화면 가운데에서 벗어난 만큼. 방금 치던 상대는 조금 더 쳐준다(콤보 중 대상이 바뀌지 않게)
+  const see = (o) => { const dx = o.g.position.x - f.g.position.x; const dz = o.g.position.z - f.g.position.z; const d = Math.hypot(dx, dz); if (d < 0.05 || d > range) return; const dot = (dx * fw.x + dz * fw.z) / d; if (dot < minDot) return;
+    const sc = d + (1 - dot) * 1.6 - (o === f.lastTgt && performance.now() - (f.lastTgtAt || 0) < 1800 ? 0.8 : 0); if (sc < bd) { bd = sc; best = o; } };
   fighters.forEach((o) => { if (o !== f && o.ko <= 0 && !ally(f, o)) see(o); });
   MP.others.forEach((o) => { if (o.g && !o.s.ko && !ally(f, o)) see(o); });
   return best;
@@ -2108,11 +2118,11 @@ function startAttack(f, type) {
   act.cover.on = false;
   if (f.isPlayer) {
     // 자동 조준: 3.2m 안의 가장 가까운 상대(카메라 뒤쪽만 아니면) 쪽으로 몸을 돌리고, 주먹이 안 닿는 거리면 닿을 만큼 다가서며 친다
-    f.heading = cam.yaw;
     const at = autoTarget(f, 3.2, -0.2);
+    f.atk.face = cam.yaw; // 상대가 없으면 보는 쪽으로 — 몸은 한 번에 돌지 않고 빠르게 돌아간다
     if (at) {
       const dx = at.g.position.x - f.g.position.x; const dz = at.g.position.z - f.g.position.z; const d = Math.hypot(dx, dz);
-      f.heading = Math.atan2(dx, dz);
+      f.atk.tgt = at; f.atk.face = Math.atan2(dx, dz); f.lastTgt = at; f.lastTgtAt = performance.now(); aimRing.tgt = at; aimRing.t = 1.2;
       const reach = ATK[type].reach + (type === 'kick' ? myStyle().reach : WEAPONS[inv.equip].reach || 0);
       const gap = d - reach * 0.8;
       if (gap > 0.05) f.kb = { dir: v3(dx / d, 0, dz / d), t: 0.14, v: Math.min(gap, 1.6) / 0.14 };
@@ -2146,9 +2156,9 @@ function damage(target, amount, dir, attacker, kind = '') {
     }
     const blocked = amount * GUARD.block;
     amount -= blocked; guarded = true;
-    sta.v -= blocked * GUARD.costPerDmg * (1 - eff('sta')) + (LAUNCH.includes(kind) ? 30 : 0); // 큰 발차기는 가드를 크게 깎는다
+    grd.v -= blocked * GUARD.costPerDmg * (1 - eff('sta')) + (LAUNCH.includes(kind) ? 30 : 0); // 큰 발차기는 가드를 크게 깎는다
     powText(target.g.position.clone().add(v3(0, 1.9, 0)), '막음!', '#4dc3ff'); sfx('guard');
-    if (sta.v <= 0) breakGuard(target);
+    if (grd.v <= 0) breakGuard(target);
   }
   if (target.isPlayer && inv.armor > 0) {
     const ab = Math.min(inv.armor, amount * ARMOR.absorb);
@@ -2160,6 +2170,8 @@ function damage(target, amount, dir, attacker, kind = '') {
   if (kind === 'prop' && attacker && attacker.isPlayer) questCount('prop');
   impact(target, amount, kind, attacker);
   if (target.hp > 0 && !guarded) applyFx(target, amount, kind, attacker);
+  if (target.hp > 0 && !guarded) addInjury(target, amount, kind);
+  if (target.hp > 0) reactHit(target, amount, dir, kind, guarded, attacker);
   tryMove(target.g, target.g.position.x + dir.x * 0.2, target.g.position.z + dir.z * 0.2, 0.3);
   const hp = target.g.position.clone(); hp.y = 1.55;
   burst(hp, orgOf(target).blood, 12, 2.8, 0.95); // 맞은 사람 소속 색 피
@@ -2202,17 +2214,69 @@ function damage(target, amount, dir, attacker, kind = '') {
   }
   fighterLabel(target);
 }
+// 🎯 조준 표시 — 지금 치는 상대 발밑에 잠깐 뜨는 고리
+const aimRing = { tgt: null, t: 0, m: new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 32), new THREE.MeshBasicMaterial({ color: 0xff5a4d, transparent: true, opacity: 0.85, toneMapped: false, depthWrite: false, side: THREE.DoubleSide })) };
+aimRing.m.rotation.x = -Math.PI / 2; aimRing.m.visible = false; scene.add(aimRing.m);
+function updateAimRing(dt) { const a = aimRing; a.t -= dt; const ok = a.t > 0 && a.tgt && a.tgt.g && (a.tgt.ko || 0) <= 0; a.m.visible = !!ok; if (!ok) return; a.m.position.set(a.tgt.g.position.x, 0.04, a.tgt.g.position.z); a.m.material.opacity = Math.min(0.85, a.t * 1.5); a.m.rotation.z += dt * 2; }
+// ✊ 주먹 쥐기 — 치거나 막는 동안 손가락을 말아 쥔다(끝나면 천천히 편다)
+const FIST = { anims: new Set(['jab', 'cross', 'hook', 'mxJab', 'mxCross', 'mxHook', 'upper', 'body', 'elbow', 'guard', 'kick', 'kickL', 'side', 'spin', 'fly', 'crescent', 'knee', 'headbutt']), curl: [1.15, 1.4, 1.0], thumb: [0.35, 0.5, 0.4] };
+const _fq = new THREE.Quaternion(); const _fz = new THREE.Vector3(0, 0, 1); const _fa = new THREE.Vector3(); const _fb = new THREE.Vector3();
+function setupFist(f) {
+  f.fist = { k: 0, bones: [] }; if (!f.model) return;
+  ['L', 'R'].forEach((sd) => { const hand = f.model.getObjectByName(`Bip01_${sd}_Hand`); if (!hand) return;
+    const chain = (n) => ['', '1', '2'].map((x) => f.model.getObjectByName(`Bip01_${sd}_Finger${n}${x}`)).filter(Boolean);
+    const probe = chain(2); if (probe.length < 3) return; const rest = probe.map((b) => b.quaternion.clone()); // 굽는 방향(Z 축 +/−)은 재서 정한다: 끝마디가 손에 더 가까워지는 쪽
+    const dist = (sg) => { probe.forEach((b, i) => b.quaternion.copy(rest[i]).multiply(_fq.setFromAxisAngle(_fz, sg * 1.2))); hand.updateMatrixWorld(true); hand.getWorldPosition(_fa); probe[2].getWorldPosition(_fb); return _fa.distanceTo(_fb); };
+    const sign = dist(1) < dist(-1) ? 1 : -1; probe.forEach((b, i) => b.quaternion.copy(rest[i])); hand.updateMatrixWorld(true);
+    for (let n = 0; n <= 4; n++) chain(n).forEach((b, i) => f.fist.bones.push({ b, rest: b.quaternion.clone(), ang: sign * (n === 0 ? FIST.thumb[i] : FIST.curl[i]) })); });
+}
+function applyFist(f, dt, on) {
+  if (!f.fist) setupFist(f); const F = f.fist; if (!F.bones.length) return;
+  F.k += ((on ? 1 : 0) - F.k) * Math.min(1, dt * (on ? 22 : 4)); if (F.k < 0.02) return;
+  F.bones.forEach((x) => { x.b.quaternion.copy(x.rest).multiply(_fq.setFromAxisAngle(_fz, x.ang * F.k)); });
+}
 // 🌀 상태 이상 — 맞은 공격에 따라 걸린다. 경직: 잠깐 못 움직임 · 공포: 달아남(NPC) · 둔화: 느려짐
-const FX = { stun: { sec: 0.9, icon: '💫', name: '경직', kinds: ['upper', 'headbutt', 'elbow', 'throw'] }, slow: { sec: 2.5, icon: '🐢', name: '둔화', kinds: ['body', 'knee', 'sweep', 'side', 'slide'], mul: 0.55 }, fear: { sec: 3.5, icon: '😱', name: '공포', kinds: ['round', 'spin', 'fly'], dmg: 22 } };
+const FX = { stun: { sec: 0.9, icon: '💫', name: '경직', kinds: ['upper', 'headbutt', 'elbow', 'throw'] }, slow: { sec: 2.5, icon: '🐢', name: '둔화', kinds: ['body', 'knee', 'sweep', 'side', 'slide'], mul: 0.55 }, fear: { sec: 3.5, icon: '😱', name: '공포', kinds: ['round', 'spin', 'fly'], dmg: 22 },
+  limp: { sec: 2.0, icon: '🦵', name: '절뚝임', kinds: ['kick', 'sweep', 'slide', 'side', 'knee'], mul: 0.65, lowHp: 0.3 } };
 function applyFx(target, amount, kind, attacker) {
   if (target.ko > 0) return;
   const give = (id) => { const x = FX[id]; target.fx = target.fx || {}; target.fx[id] = x.sec; powText(target.g.position.clone().setY(2.25), `${x.icon} ${x.name}`, '#c9a6ff'); if (target.isPlayer) log(`${x.icon} ${x.name} 상태 · ${x.sec}초`); fighterLabel(target); };
   if (FX.stun.kinds.includes(kind)) { give('stun'); target.hitT = Math.max(target.hitT || 0, FX.stun.sec); if (!target.isPlayer) target.atk = null; }
   if (FX.slow.kinds.includes(kind)) give('slow');
+  if (FX.limp.kinds.includes(kind) || (target.hp < target.maxHp * FX.limp.lowHp && !fxOn(target, 'limp'))) give('limp'); // 다리를 맞거나 체력이 얼마 안 남으면 절뚝인다
   if (!target.isPlayer && attacker && (FX.fear.kinds.includes(kind) || amount >= FX.fear.dmg || target.hp < target.maxHp * 0.25)) give('fear'); // 크게 맞거나 체력이 얼마 안 남으면 겁을 먹고 달아난다
 }
 function tickFx(f, dt) { if (!f.fx) return; let ch = false; Object.keys(f.fx).forEach((k) => { if (f.fx[k] > 0) { f.fx[k] -= dt; if (f.fx[k] <= 0) { f.fx[k] = 0; ch = true; } } }); if (ch) fighterLabel(f); }
-const fxOn = (f, id) => !!(f.fx && f.fx[id] > 0);
+const fxOn = (f, id) => !!(f.fx && f.fx[id] > 0) || (id === 'limp' && injured(f, 'leg'));
+// 🩹 부상 — 같은 부위를 많이 맞으면 쌓여서 생긴다. 다리: 계속 절뚝임 · 몸통: 기력이 늦게 참 · 머리: 주는 피해 감소. 힐링 팩을 먹거나 다시 살아나면 낫는다
+const INJ = { at: 35, parts: { leg: { icon: '🦵', name: '다리 부상', kinds: ['kick', 'sweep', 'slide', 'side', 'knee', 'round'] }, body: { icon: '🫁', name: '몸통 부상', kinds: ['body', 'knee', 'tackle', 'slam', 'throw', 'prop', 'upper'], regen: 0.6 }, head: { icon: '🤕', name: '머리 부상', kinds: ['jab', 'cross', 'hook', 'elbow', 'headbutt', 'spin', 'fly', 'gun'], dmg: 0.85 } } };
+const injured = (f, part) => !!(f.inj && f.inj[part] >= INJ.at);
+function addInjury(target, amount, kind) {
+  Object.entries(INJ.parts).forEach(([part, P]) => { if (!P.kinds.includes(kind)) return; target.inj = target.inj || {}; const was = injured(target, part); target.inj[part] = (target.inj[part] || 0) + amount;
+    if (!was && injured(target, part)) { powText(target.g.position.clone().setY(2.35), `${P.icon} ${P.name} · 전치 ${weeksOf(target.inj[part])}주`, '#ff8a5a'); if (target.isPlayer) log(`${P.icon} ${P.name} · 전치 ${weeksOf(target.inj[part])}주 · 힐링 팩(✚)을 먹으면 낫습니다`); fighterLabel(target); } });
+}
+function healInjury(f) { if (!f.inj) return; f.inj = {}; fighterLabel(f); }
+const weeksOf = (pts) => Math.max(1, Math.min(12, Math.round(pts / 15))); // 쌓인 피해 15 마다 전치 1주(최대 12주)
+const injWeeks = (f) => weeksOf(Object.keys(INJ.parts).reduce((sum, k) => sum + (injured(f, k) ? f.inj[k] : 0), 0));
+const injIcons = (f) => Object.entries(INJ.parts).filter(([k]) => injured(f, k)).map(([, P]) => P.icon).join('');
+// 🤕 몸 반응 — 맞은 방향으로 상체가 꺾였다가 흔들리며 돌아온다(세게 맞을수록 크게 · 오래). 막으면 작게 밀리고, 막힌 쪽도 살짝 튕긴다
+const REACT = { heavy: ['hook', 'upper', 'kick', 'side', 'knee', 'elbow', 'headbutt', 'throw', 'tackle', 'prop', 'slam'], max: 0.34, limpRoll: 0.1, limpPitch: 0.05 };
+function reactHit(target, amount, dir, kind, guarded, attacker) {
+  if (target.ko > 0 || target.down > 0) return;
+  const heavy = REACT.heavy.includes(kind); const fw = fwdOf(target.heading); const d = dir && dir.lengthSq() > 0.001 ? dir : fw.clone().multiplyScalar(-1);
+  const lz = d.x * fw.x + d.z * fw.z; const lx = d.x * fw.z - d.z * fw.x; // 맞은 방향을 몸 기준(앞뒤 · 좌우)으로
+  const amp = guarded ? 0.05 : Math.min(REACT.max, 0.05 + (amount / 70) * (heavy ? 1.6 : 1));
+  target.stag = { t: 0, dur: guarded ? 0.3 : 0.45 + amp * 1.6, amp, lx, lz, side: kind === 'hook' || kind === 'elbow' ? 0.6 : 0 };
+  if (guarded && !target.kb) target.kb = { dir: d.clone().setY(0).normalize(), t: 0.12, v: 1.6 }; // 막아도 살짝 밀린다
+  if (guarded && attacker && !attacker.stag) attacker.stag = { t: 0, dur: 0.22, amp: 0.04, lx: 0, lz: -1, side: 0 }; // 막힌 쪽은 팔이 튕긴다
+  if (!guarded && amp > 0.2 && !target.kb) { target.kb = { dir: d.clone().setY(0).normalize(), t: 0.22, v: 2.2 }; target.hitT = Math.max(target.hitT || 0, 0.5); powText(target.g.position.clone().setY(2.2), '휘청!', '#ffb14d'); } // 크게 휘청이며 뒷걸음
+}
+function bodyReact(f, dt) { // 매 프레임: 휘청임 + 절뚝임을 몸 기울기로 더한다
+  let rx = 0; let rz = 0;
+  if (f.stag) { const st = f.stag; st.t += dt; const k = st.t / st.dur; if (k >= 1 || f.down > 0 || f.ko > 0) f.stag = null; else { const w = st.amp * Math.exp(-3.2 * k) * Math.cos(k * 9); rx += st.lz * w; rz += -(st.lx + st.side) * w; } }
+  if (fxOn(f, 'limp') && f.down <= 0 && f.ko <= 0 && (f.speed || 0) > 0.3) { f.limpPh = (f.limpPh || 0) + dt * 7; const dip = Math.max(0, Math.sin(f.limpPh)) ** 2; rz += REACT.limpRoll * dip; rx += REACT.limpPitch * dip; } // 한쪽 다리에 실을 때마다 몸이 기운다
+  f.g.rotation.order = 'YXZ'; f.g.rotation.x += (rx - f.g.rotation.x) * Math.min(1, dt * 18); f.g.rotation.z += (rz - f.g.rotation.z) * Math.min(1, dt * 18);
+}
 // 🐛 버그 — 버그 방에 모여 있는 벌레. 약하고 느리며, 가까이 가면 문다. 잡으면 코인을 떨군다(각자 화면에서 따로 돈다)
 const BUG = { n: 7, hp: 24, bite: 4, biteCd: 1.6, speed: 1.7, see: 6, reward: 8, respawn: 10, x0: -35.2, x1: -27.8, z0: -13, z1: 13 };
 const bugs = [];
@@ -2289,7 +2353,7 @@ const EFF = { // 효과 종류 → 설명
   punch: (v) => `손 공격 피해 +${Math.round(v * 100)}%`, kick: (v) => `발 공격 피해 +${Math.round(v * 100)}%`, hp: (v) => `최대 체력 +${v}`, dodge: (v) => `피하기 무적 +${v}초`, parry: (v) => `패링 판정 +${v / 1000}초`,
   loot: (v) => `주운 코인 +${Math.round(v * 100)}%`, combo: (v) => `콤보 마지막 타 피해 +${Math.round(v * 100)}%`, body: (v) => `바디 샷 · 어퍼컷 · 니킥 피해 +${Math.round(v * 100)}%`, counter: (v) => `카운터 배수 +${v}`,
   armor: (v) => `받는 피해 −${Math.round(v * 100)}%`, pspd: (v) => `손 공격 속도 +${Math.round(v * 100)}%`, kspd: (v) => `발 공격 속도 +${Math.round(v * 100)}%`, tax: (v) => `쓰러질 때 잃는 코인 −${Math.round(v * 100)}%p`,
-  fly: (v) => `돌려차기 · 날아차기 피해 +${Math.round(v * 100)}%`, throw: (v) => `메치기 · 던지기 피해 +${Math.round(v * 100)}%`, sta: (v) => `막을 때 기력 소모 −${Math.round(v * 100)}%`, reach: (v) => `발차기 거리 +${v}m` };
+  fly: (v) => `돌려차기 · 날아차기 피해 +${Math.round(v * 100)}%`, throw: (v) => `메치기 · 던지기 피해 +${Math.round(v * 100)}%`, sta: (v) => `막을 때 가드량 소모 −${Math.round(v * 100)}%`, reach: (v) => `발차기 거리 +${v}m` };
 const SKILL_TREE = { // 스타일마다 10개: [이름, 효과, 단계마다 값]
   boxing: [['👊 잽 단련', 'punch', 0.06], ['💥 스트레이트 강화', 'punch', 0.06], ['⚡ 빠른 손', 'pspd', 0.05], ['🫁 바디 블로', 'body', 0.12], ['🔗 콤비네이션', 'combo', 0.08], ['🌀 위빙', 'dodge', 0.05], ['🎯 카운터 펀치', 'counter', 0.15], ['🛡 가드 단련', 'sta', 0.12], ['❤️ 맷집', 'hp', 10], ['💰 파이트 머니', 'loot', 0.1]],
   taekwondo: [['🦵 앞차기 단련', 'kick', 0.07], ['⚡ 빠른 발', 'kspd', 0.05], ['🌪 돌려차기 · 날아차기', 'fly', 0.12], ['🔗 연속 차기', 'combo', 0.08], ['📏 유연성', 'reach', 0.05], ['🌀 스텝', 'dodge', 0.05], ['🎯 받아차기', 'counter', 0.15], ['👊 정권 단련', 'punch', 0.05], ['❤️ 체력 단련', 'hp', 10], ['💰 상금', 'loot', 0.1]],
@@ -2369,7 +2433,7 @@ function updateEmote(dt) {
   if (emote.kind === 'smoke' && emote.puff <= 0) { emote.puff = 0.5; const hp = f.g.position.clone(); hp.y = 1.6; burst(hp, 0xb8bec8, 3, 0.6, 1.4); }
   if (emote.t > 0) return;
   if (emote.kind === 'coffee') { const before = f.hp; f.hp = Math.min(f.maxHp, f.hp + E.heal); fighterLabel(f); sfx('coin'); log(`☕ 커피 한 잔 · 체력 +${Math.round(f.hp - before)}`); questCount('coffee'); }
-  else { sta.v = staMax(); sta.lock = 0; f.hp = Math.max(1, f.hp - E.hpCost); fighterLabel(f); log(`🚬 한 대 · 기력이 가득 찼습니다 (체력 -${E.hpCost})`); }
+  else { sta.v = staMax(); grd.v = grdMax(); grd.lock = 0; f.hp = Math.max(1, f.hp - E.hpCost); fighterLabel(f); log(`🚬 한 대 · 기력이 가득 찼습니다 (체력 -${E.hpCost})`); }
   emoteCd[emote.kind] = E.cd; emote = null; f.emote = false;
 }
 function meleeOf(f) {
@@ -2377,8 +2441,8 @@ function meleeOf(f) {
   if (!f.isPlayer) return A;
   const st = myStyle(); const kick = f.atk.type === 'kick';
   const w = kick ? WEAPONS.fist : WEAPONS[inv.equip]; // 발차기에는 무기 배수가 붙지 않는다
-  const an = f.atk.anim; const bonus = eff(kick ? 'kick' : 'punch') + (f.atk.combo ? eff('combo') : 0) + (['body', 'upper', 'knee'].includes(an) ? eff('body') : 0) + (['fly', 'spin', 'kickL'].includes(an) ? eff('fly') : 0) + (an === 'slam' || (st.throw && f.atk.type === 'hook') ? eff('throw') : 0);
-  return { ...A, dmg: Math.round(A.dmg * (w.mul || 1) * (kick ? st.kick : st.punch) * (f.atk.mul || 1) * (1 + bonus)), reach: A.reach + (w.reach || 0) + (kick ? st.reach + eff('reach') : 0) };
+  const hurt = injured(f, 'head') ? INJ.parts.head.dmg : 1; const an = f.atk.anim; const bonus = eff(kick ? 'kick' : 'punch') + (f.atk.combo ? eff('combo') : 0) + (['body', 'upper', 'knee'].includes(an) ? eff('body') : 0) + (['fly', 'spin', 'kickL'].includes(an) ? eff('fly') : 0) + (an === 'slam' || (st.throw && f.atk.type === 'hook') ? eff('throw') : 0);
+  return { ...A, dmg: Math.round(A.dmg * (w.mul || 1) * (kick ? st.kick : st.punch) * (f.atk.mul || 1) * (1 + bonus) * hurt), reach: A.reach + (w.reach || 0) + (kick ? st.reach + eff('reach') : 0) };
 }
 function resolveMelee(f) {
   const A = meleeOf(f);
@@ -2599,7 +2663,7 @@ function updateFlee(f, dt) {
   f.gait = gait; f.speed = speed; f.heading = angleLerp(f.heading, Math.atan2(_p1.x, _p1.z), Math.min(1, dt * 8));
 }
 function updateNpc(f, dt) {
-  tickFx(f, dt); if (fxOn(f, 'slow')) dt *= FX.slow.mul; // 둔화: 느리게 움직인다
+  tickFx(f, dt); if (fxOn(f, 'slow')) dt *= FX.slow.mul; if (fxOn(f, 'limp')) dt *= FX.limp.mul; // 둔화 · 절뚝임: 느리게 움직인다
   if (fxOn(f, 'fear') && !f.def.flee) { f.target = null; f.atk = null; updateFlee(f, dt); return; } // 공포: 싸우지 않고 달아난다
   f.retarget -= dt;
   if (f.def.flee) { updateFlee(f, dt); return; }
@@ -2754,7 +2818,7 @@ function updatePlayer(dt) {
   } else if ((mx || mz) && !f.atk && !aim.on && f.landT <= 0 && !f.reloading && f.shootT <= 0) {
     const dir = fwdOf(cam.yaw).multiplyScalar(mz).addScaledVector(rightOf(cam.yaw), -mx).normalize();
     f.gait = act.crouch ? 'crouchWalk' : shiftRun ? 'sprint' : has('alt') ? 'walk' : 'jog';
-    speed = { crouchWalk: MOVE.crouch, sprint: MOVE.sprint, walk: MOVE.walk, jog: MOVE.jog }[f.gait] * (fxOn(f, 'slow') ? FX.slow.mul : 1);
+    speed = { crouchWalk: MOVE.crouch, sprint: MOVE.sprint, walk: MOVE.walk, jog: MOVE.jog }[f.gait] * (fxOn(f, 'slow') ? FX.slow.mul : 1) * (fxOn(f, 'limp') ? FX.limp.mul : 1);
     // 방향을 크게 틀 때는 몸이 먼저 돌고 나서 나아간다(제자리에서 옆으로 미끄러지지 않게)
     const want = Math.atan2(dir.x, dir.z);
     f.heading = angleLerp(f.heading, want, Math.min(1, dt * 11));
@@ -2764,7 +2828,11 @@ function updatePlayer(dt) {
     const fw = fwdOf(f.heading);
     tryMove(f.g, gp.x + fw.x * speed * dt, gp.z + fw.z * speed * dt, 0.28);
   }
+  if (f.atk && f.atk.face !== undefined) { const tg = f.atk.tgt; // 치는 동안 상대를 따라 몸이 돈다(맞힌 뒤에는 멈춤)
+    if (tg && !f.atk.hit && tg.g && (tg.ko || 0) <= 0) f.atk.face = Math.atan2(tg.g.position.x - f.g.position.x, tg.g.position.z - f.g.position.z);
+    f.heading = angleLerp(f.heading, f.atk.face, Math.min(1, dt * 20)); }
   if (aim.on) f.heading = angleLerp(f.heading, cam.yaw, Math.min(1, dt * 14));
+  if (!speed && (f.mv || 0) > 0.5 && !busy(f) && !aim.on && !act.guard && !act.cover.on) { f.mv = Math.max(0, f.mv - dt * 16); speed = f.mv; const fw = fwdOf(f.heading); tryMove(f.g, gp.x + fw.x * speed * dt, gp.z + fw.z * speed * dt, 0.28); f.gait = act.crouch ? 'crouchWalk' : speed > 2.2 ? 'jog' : 'walk'; } // 멈출 때 한두 걸음 줄이며 선다(뚝 서지 않게)
   if (!speed) { f.gait = null; f.mv = 0; }
   f.speed = speed;
   // 중력 · 착지 — 책상 위에 서 있다 걸어 나가면 떨어진다
@@ -2806,7 +2874,9 @@ function updatePlayer(dt) {
   document.getElementById('me-hp').textContent = `${Math.ceil(f.hp)} / ${f.maxHp}`;
   document.getElementById('me-bar').style.width = `${(f.hp / f.maxHp) * 100}%`;
   document.getElementById('me-sta').style.width = `${Math.min(100, (sta.v / staMax()) * 100)}%`;
-  document.getElementById('me-sta-wrap').classList.toggle('lock', sta.lock > 0);
+  { const el = document.getElementById('me-inj'); const txt = Object.entries(INJ.parts).filter(([k]) => injured(f, k)).map(([k, P]) => `${P.icon} ${P.name} 전치 ${weeksOf(f.inj[k])}주`).concat(['stun', 'slow'].filter((k) => fxOn(f, k)).map((k) => `${FX[k].icon} ${FX[k].name}`)).join(' · '); if (el.textContent !== txt) el.textContent = txt; }
+  document.getElementById('me-grd').style.width = `${Math.min(100, Math.max(0, grd.v / grdMax()) * 100)}%`; document.getElementById('me-grd-txt').textContent = grd.lock > 0 ? '깨짐' : `${Math.max(0, Math.round(grd.v))} / ${grdMax()}`; document.getElementById('me-grd-row').classList.toggle('lock', grd.lock > 0);
+  { const key = `${Math.round((sta.v / staMax()) * 20)}:${Math.round((grd.v / grdMax()) * 20)}`; if (f.label && f.gaugeKey !== key) { f.gaugeKey = key; fighterLabel(f); } } // 머리 위 막대는 5% 바뀔 때만 다시 그린다
   document.getElementById('me-sta-txt').textContent = `${Math.max(0, Math.round(sta.v))} / ${staMax()}`; { const low = sta.v < STA.combo; document.getElementById('me-sta-row').classList.toggle('low', low); document.getElementById('me-sta-wrap').classList.toggle('low', low); } // 콤보 한 번 값보다 적으면 주황
   crossEl.style.display = aim.on ? 'block' : 'none';
 }
@@ -2821,7 +2891,7 @@ function chooseAnim(f) {
   if (f.isPlayer && act.guard) { playAnim(f, 'guard', { once: true, fade: 0.12 }); return; }
   const crouching = f.isPlayer && (act.crouch || (act.cover.on && !aim.on));
   // 재생 속도 = 실제 이동 속도 ÷ 동작 원래 속도 (돌면서 늦춰진 만큼만 느려진다)
-  const moveClip = (name, mps, sign = 1) => { const c = f.actions[name].getClip(); const base = c.userData && c.userData.speed > 0.2 ? c.userData.speed : mps; playAnim(f, name, { speed: sign * THREE.MathUtils.clamp(mps / base, 0.5, 1.15), fade: 0.25 }); };
+  const moveClip = (name, mps, sign = 1) => { const c = f.actions[name].getClip(); const base = c.userData && c.userData.speed > 0.2 ? c.userData.speed : mps; playAnim(f, name, { speed: sign * THREE.MathUtils.clamp(mps / base, 0.55, 1.2), fade: 0.32 }); }; // 걷기 ↔ 달리기 전환을 조금 길게 섞는다
   if (f.isPlayer && aim.on) {
     if (f.speed > 0.1) { moveClip('walk', f.speed, f.gait === 'back' ? -1 : 1); return; }
     const nm = cam.pitch > 0.22 ? 'pAimUp' : cam.pitch < -0.32 ? 'pAimDown' : 'pAim';
@@ -2928,10 +2998,10 @@ async function spawnRemote(id, s) {
     const mixer = new THREE.AnimationMixer(obj);
     const actions = {};
     Object.entries(clips).forEach(([k, c]) => { actions[k] = mixer.clipAction(c); });
-    const label = makeCanvas(360, 92);
+    const label = makeCanvas(360, 110);
     label.tex = new THREE.CanvasTexture(label.c); label.tex.colorSpace = THREE.SRGBColorSpace;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: label.tex, toneMapped: false, transparent: true }));
-    sprite.scale.set(1.14, 0.29, 1); sprite.position.y = 2.05; g.add(sprite);
+    sprite.scale.set(1.14, 0.348, 1); sprite.position.y = 2.08; g.add(sprite);
     const bones = {}; Object.entries(BONE_NAMES).forEach(([k, n]) => { bones[k] = obj.getObjectByName(n); });
     const held = { gun: gun.clone(), hammer: makeWeaponMesh('hammer'), keyboard: makeWeaponMesh('keyboard'), pan: makeWeaponMesh('pan') };
     Object.values(held).forEach((m) => { m.visible = false; scene.add(m); });
@@ -3028,6 +3098,7 @@ function startMultiplayer() {
       else {
         if ((o.s.nick !== s.nick || (o.s.team || '') !== (s.team || '')) && o.label) { o.def.role = s.nick; o.s = s; fighterLabel(o); }
         if (o.label && o.ko !== (s.ko ? 1 : 0)) { o.ko = s.ko ? 1 : 0; fighterLabel(o); }
+        if (o.label && (Math.abs((o.s.sp || 0) - (s.sp || 0)) > 0.04 || Math.abs((o.s.gd || 0) - (s.gd || 0)) > 0.04 || o.s.coins !== s.coins)) { o.s = s; fighterLabel(o); }
         o.s = s;
       }
     });
@@ -3094,7 +3165,7 @@ function updateMultiplayer(dt) {
     const p = player.g.position; const a = player.actions[player.cur];
     fetch('mp/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
       id: MP.id, nick: PLAYER_DEF.role, file: PLAYER_DEF.file, x: p.x, y: p.y, z: p.z, h: player.heading,
-      anim: player.cur || 'idle', ts: a ? a.timeScale : 1, once: !!player.once, aseq: MP.aseq, hp: player.hp, ko: player.ko > 0, wpn: inv.equip, armor: inv.armor, team: myTeam(), org: ORGS[profile.org] ? profile.org : 'none', coins,
+      anim: player.cur || 'idle', ts: a ? a.timeScale : 1, once: !!player.once, aseq: MP.aseq, hp: player.hp, ko: player.ko > 0, wpn: inv.equip, armor: inv.armor, team: myTeam(), org: ORGS[profile.org] ? profile.org : 'none', coins, sp: +(sta.v / staMax()).toFixed(2), gd: +(grd.lock > 0 ? 0 : grd.v / grdMax()).toFixed(2),
     }) }).catch(() => {});
   }
   MP.others.forEach((o) => {
@@ -3107,7 +3178,7 @@ function updateMultiplayer(dt) {
     o.g.rotation.y = o.heading;
     if ((o.actions[s.anim] || ANIM_FB[s.anim]) && s.aseq !== o.aseq) { playAnim(o, s.anim, { speed: s.ts, once: s.once, fade: 0.2, force: true }); o.aseq = s.aseq; }
     else if (o.cur && o.actions[o.cur]) o.actions[o.cur].timeScale = s.ts;
-    o.mixer.update(dt);
+    o.mixer.update(dt); if (o.model) applyFist(o, dt, !o.ko && FIST.anims.has(o.cur));
     o.model.updateMatrixWorld(true);
     Object.entries(o.held).forEach(([k, m]) => { m.visible = s.wpn === k; if (m.visible) attachToHand(o, m, k === 'gun' ? GUN_TILT : MELEE_TILT); });
     o.vest.visible = s.armor > 0; if (o.vest.visible) attachVest(o, o.vest);
@@ -3134,7 +3205,7 @@ function updateFighter(f, dt) {
     f.ko -= dt;
     // 쓰러진 뒤에는 일어나지 않는다 — 누운 채로 사라졌다가 다른 곳에서 나타난다
     if (f.ko <= 0) {
-      f.ko = 0; f.down = 0; f.kb = null; f.hp = f.maxHp; f.target = null; f.aggro = 0;
+      f.ko = 0; f.down = 0; f.kb = null; f.hp = f.maxHp; f.inj = {}; f.fx = {}; f.target = null; f.aggro = 0;
       if (f.def.npc) { f.g.position.copy(npcPoint()); f.wander = null; } // NPC 는 다른 곳에서 다시 나타난다
       fighterLabel(f);
       if (f.isPlayer) { moveRegen(); f.g.position.set(REGEN.x, 0, REGEN.z); f.heading = Math.PI; cam.yaw = Math.PI; act.cover.on = false; act.crouch = false; log('♻ 리젠존에서 다시 시작'); }
@@ -3149,9 +3220,10 @@ function updateFighter(f, dt) {
     f.atkCool = Math.max(0, (f.atkCool || 0) - dt);
     f.hitT = Math.max(0, (f.hitT || 0) - dt);
   }
-  f.g.rotation.y = f.heading;
+  f.g.rotation.y = f.heading; bodyReact(f, dt);
   chooseAnim(f);
   f.mixer.update(window.__holdPose ? 0 : dt);
+  applyFist(f, dt, !(f.ko > 0) && !(f.down > 0) && ((f.isPlayer && act.guard) || (!!f.atk && f.atk.anim !== 'slam') || (FIST.anims.has(f.cur) && f.once && !onceDone(f))));
 }
 function animate() {
   const rawDt = Math.min(clock.getDelta(), 0.05);
@@ -3191,14 +3263,14 @@ function animate() {
       : coverNear ? '<kbd>Z</kbd> 엄폐' : '');
     promptEl.style.display = promptEl.innerHTML ? 'block' : 'none';
   }
-  updateStaPacks(dt, t);
+  updateStaPacks(dt, t); updateAimRing(dt);
   healPacks.forEach((h) => {
     if (h.wait > 0) { h.wait -= dt; h.g.visible = h.wait <= 0; return; }
     h.box.rotation.y += dt * 1.5; h.box.position.y = Math.sin(t * 3 + h.x) * 0.06;
     if (!player || player.ko > 0) return;
-    if (Math.hypot(player.g.position.x - h.x, player.g.position.z - h.z) < 0.75 && player.g.position.y < 0.5 && player.hp < player.maxHp) {
+    if (Math.hypot(player.g.position.x - h.x, player.g.position.z - h.z) < 0.75 && player.g.position.y < 0.5 && (player.hp < player.maxHp || injIcons(player))) {
       const add = Math.min(HEAL.amount, player.maxHp - player.hp);
-      player.hp += add; h.wait = HEAL.respawn; h.g.visible = false;
+      player.hp += add; healInjury(player); h.wait = HEAL.respawn; h.g.visible = false;
       powText(v3(h.x, 1.4, h.z), `+${Math.round(add)}`, '#5fd38d');
       log(`✚ 힐링 팩 · 체력 +${Math.round(add)}`);
       fighterLabel(player);
@@ -3300,15 +3372,15 @@ async function loadAll() {
     Object.entries(clips).forEach(([k, c]) => { actions[k] = mixer.clipAction(c); });
     const bones = {};
     Object.entries(BONE_NAMES).forEach(([k, n]) => { bones[k] = obj.getObjectByName(n); });
-    const label = makeCanvas(360, 92);
+    const label = makeCanvas(360, 110);
     label.tex = new THREE.CanvasTexture(label.c); label.tex.colorSpace = THREE.SRGBColorSpace;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: label.tex, toneMapped: false, transparent: true }));
-    sprite.scale.set(1.14, 0.29, 1); sprite.position.y = 2.05;
+    sprite.scale.set(1.14, 0.348, 1); sprite.position.y = 2.08;
     const f = { gait: null, def, g, model: obj, mixer, actions, clips, cur: null, once: null, bones, label, vy: 0, landT: 0, shootT: 0, reloading: false, vault: null, slide: null, roll: null, pick: null,
       heading: 0, hp: 100, maxHp: 100, ko: 0, koCount: 0, target: null, retarget: 0, atk: null, atkCool: rand(), hitT: 0, fight: false, speed: 0, isPlayer: !!def.player, side: 1 };
     if (f.isPlayer) {
       moveRegen(); g.position.set(REGEN.x, 0, REGEN.z); f.heading = Math.PI; cam.yaw = Math.PI; player = f;
-      f.maxHp = (myStyle().hp || 100) + eff('hp'); f.hp = f.maxHp; sta.v = staMax(); // 레슬링은 체력 130
+      f.maxHp = (myStyle().hp || 100) + eff('hp'); f.hp = f.maxHp; sta.v = staMax(); grd.v = grdMax(); // 레슬링은 체력 130
       ['walk', 'walkFast', 'jog', 'sprint'].forEach((k) => { if (clips[k].userData.speed > 0.2) MOVE[k] = clips[k].userData.speed; });
       if (clips.crouchWalk.userData.speed > 0.2) MOVE.crouch = clips.crouchWalk.userData.speed;
     }
@@ -3454,7 +3526,7 @@ else { document.getElementById('loading').style.display = 'none'; openCreator(fa
   window.__ready = true;
 })();
 applyOpt(); // 저장된 옵션(화질 · 소리) 적용
-window.__debug = { FX, applyFx, fxOn, sta, STA, staMax, staPacks, useSta, LIB, QUEST_SPOT, props, phStatic, startDodge, DODGE, PARRY, SKILL_TREE, STYLES, COMBOS, eff, skill, skillLv, learnSkill, REGEN, moveRegen, ATK, profile, get pnlTab() { return pnlTab; }, set pnlTab(v) { pnlTab = v; }, showPnl, get pnlKind() { return pnlKind; }, get counterUntil() { return counterUntil; }, set guardAt(v) { guardAt = v; }, displayName, loseCoins, DEATH_TAX, OPT, toggleOptions, optOpen, overlayOpen, inLounge, ORGS, orgOf, FLEE, QUEST_KINDS, questCount, bugs, BUG, hitBugs, startEmote, nearSpot, SPOT, ROOM, NPC_AI, inOffice, get emote() { return emote; }, emoteCd, MODE, teamOf, ally, applyMode, openMode, updateNpc, sfx, SFX, knockProp, autoTarget, drops, dropCoins, comboAttack, combo, COMBOS, respawnNow, get deadAt() { return deadAt; }, props, grabOrThrow, get held() { return held; }, STYLES, FXS, toggleKeys, LIB, moveRegen, quest, questTalk, QUEST_SPOT, giveCoins, get coins() { return coins; }, addCoins, buy, SHOP, stat, toggleShop, refreshBoards, sta, GUARD, damage, say, inv, equip, nearItem, ITEM_SPOTS, heldMeshes, myVest, MP, profile, healPacks, REGEN, get reserve() { return reserve; }, nearAmmo, nearMirror, openCreator, MOVE, camera, get player() { return player; }, fighters, tickets, aim, cam, keys, act, colliders, gunState, GUN_TILT, GUN_SPOT, findCover, toggleCover, toggleCrouch, startRoll, groundAt, vaultTarget, jumpOrVault, startSlide, interact, startAttack, startReload, shoot, playAnim, busy };
+window.__debug = { weeksOf, injWeeks, INJ, injured, addInjury, healInjury, aimRing, FIST, setupFist, autoTarget, REACT, reactHit, grd, grdMax, FX, applyFx, fxOn, sta, STA, staMax, staPacks, useSta, LIB, QUEST_SPOT, props, phStatic, startDodge, DODGE, PARRY, SKILL_TREE, STYLES, COMBOS, eff, skill, skillLv, learnSkill, REGEN, moveRegen, ATK, profile, get pnlTab() { return pnlTab; }, set pnlTab(v) { pnlTab = v; }, showPnl, get pnlKind() { return pnlKind; }, get counterUntil() { return counterUntil; }, set guardAt(v) { guardAt = v; }, displayName, loseCoins, DEATH_TAX, OPT, toggleOptions, optOpen, overlayOpen, inLounge, ORGS, orgOf, FLEE, QUEST_KINDS, questCount, bugs, BUG, hitBugs, startEmote, nearSpot, SPOT, ROOM, NPC_AI, inOffice, get emote() { return emote; }, emoteCd, MODE, teamOf, ally, applyMode, openMode, updateNpc, sfx, SFX, knockProp, autoTarget, drops, dropCoins, comboAttack, combo, COMBOS, respawnNow, get deadAt() { return deadAt; }, props, grabOrThrow, get held() { return held; }, STYLES, FXS, toggleKeys, LIB, moveRegen, quest, questTalk, QUEST_SPOT, giveCoins, get coins() { return coins; }, addCoins, buy, SHOP, stat, toggleShop, refreshBoards, sta, GUARD, damage, say, inv, equip, nearItem, ITEM_SPOTS, heldMeshes, myVest, MP, profile, healPacks, REGEN, get reserve() { return reserve; }, nearAmmo, nearMirror, openCreator, MOVE, camera, get player() { return player; }, fighters, tickets, aim, cam, keys, act, colliders, gunState, GUN_TILT, GUN_SPOT, findCover, toggleCover, toggleCrouch, startRoll, groundAt, vaultTarget, jumpOrVault, startSlide, interact, startAttack, startReload, shoot, playAnim, busy };
 animate();
 </script>
 </body>
