@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
+import zlib from 'node:zlib';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 8765;
@@ -56,6 +57,8 @@ function clean(b) {
     x: num(b.x, -50, 50), y: num(b.y, -5, 10), z: num(b.z, -50, 50), h: num(b.h, -100, 100),
     ts: num(b.ts, -3, 3), once: !!b.once, aseq: Math.floor(num(b.aseq, 0, 1e9)), hp: num(b.hp, 0, 200), ko: !!b.ko,
     wpn: word(b.wpn, /^[a-z]+$/, 10) || 'fist', armor: num(b.armor, 0, 100),
+    team: word(b.team, /^(red|blue)$/, 4) || '', // 팀전: 레드 / 블루 · 개인전은 빈 값
+    org: word(b.org, /^[a-z]+$/, 10) || 'none', // 소속(피 색)
   };
 }
 function cleanHit(b) {
@@ -83,13 +86,17 @@ function serveFile(req, res, urlPath) {
   if (!full.startsWith(ROOT + path.sep) || full.split(path.sep).some((s) => s.startsWith('.'))) { res.writeHead(403).end(); return; }
   fs.stat(full, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('없음'); return; }
-    res.writeHead(200, {
-      'Content-Type': TYPES[path.extname(full).toLowerCase()] || 'application/octet-stream',
-      'Content-Length': st.size,
-      'Cache-Control': 'no-cache', // 고치면 새로고침만으로 새 판을 받는다
-    });
+    const ext = path.extname(full).toLowerCase();
+    const isAsset = rel.startsWith('/assets/') || rel.startsWith('assets/');
+    // 화면 파일은 고치면 새로고침만으로 새 판을 받는다(no-cache). 모델 · 동작(assets)은 바뀌지 않으니 하루 동안 다시 받지 않는다
+    const head = { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': isAsset ? 'public, max-age=86400' : 'no-cache', 'Last-Modified': st.mtime.toUTCString() };
+    const since = Date.parse(req.headers['if-modified-since'] || '');
+    if (since && Math.floor(st.mtimeMs / 1000) * 1000 <= since) { res.writeHead(304, head).end(); return; } // 안 바뀌었으면 본문을 보내지 않는다
+    const zip = ['.html', '.js', '.mjs', '.json', '.css', '.glb', '.fbx'].includes(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || ''); // 글자 · 모델 파일은 압축해서 보낸다
+    if (zip) { head['Content-Encoding'] = 'gzip'; head.Vary = 'Accept-Encoding'; } else head['Content-Length'] = st.size;
+    res.writeHead(200, head);
     if (req.method === 'HEAD') { res.end(); return; }
-    fs.createReadStream(full).pipe(res);
+    if (zip) fs.createReadStream(full).pipe(zlib.createGzip({ level: 6 })).pipe(res); else fs.createReadStream(full).pipe(res);
   });
 }
 
@@ -182,7 +189,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (url.pathname === '/mp/info' && req.method === 'GET') {
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' }).end(JSON.stringify({ urls: lanUrls() }));
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' }).end(JSON.stringify({ urls: lanUrls(), teams: [...players.values()].reduce((n, pl) => { if (n[pl.team] !== undefined) n[pl.team] += 1; return n; }, { red: 0, blue: 0 }) }));
     return;
   }
   if (url.pathname === '/mp/events' && req.method === 'GET') {

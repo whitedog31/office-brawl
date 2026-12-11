@@ -25,12 +25,13 @@ node server.mjs          # http://localhost:8765
 
 | 키 | 하는 일 |
 | --- | --- |
-| `W A S D` · `Shift` · `Alt` | 이동 · 질주 · 걷기 |
-| `J` · `K` · `L` | 주먹 · 훅(레슬링은 메치기) · 발차기 — 이어 누르면 콤보 |
-| `G` · `V` · `Q` | 가드 · 구르기 · 엄폐 |
-| `Z` | 가구 들기 · 던지기 |
-| `E` · `B` · `T` | 말 걸기 · 상점 · 가까운 사람에게 코인 보내기 |
-| `Enter` · `M` | 대화 · 효과음 켜고 끄기 |
+| `W A S D` · `Shift` · `Alt` · `Space` | 이동 · 질주 · 걷기 · 점프(공중에서 한 번 더 = 2단 점프) |
+| `J` · `K` · `N` · `M` | 왼손 · 오른손 · 왼발 · 오른발 — 이어 누르면 콤보 |
+| `Q` · `E` · `X` | 왼쪽 피하기 · 오른쪽 피하기 · 백스텝 |
+| `G` · `V` · `C` · `Z` | 막기(맞기 직전에 누르면 패링) · 구르기 · 앉기 / 슬라이딩 · 엄폐 |
+| `F` | 말 걸기 · 가구 들기 / 던지기 · 커피 |
+| `I` · `T` · `B` · `Y` | 인벤토리 · 스킬 트리 · 상점 · 가까운 사람에게 코인 보내기 |
+| `Enter` · `H` · `Esc` | 대화 · 조작법 · 옵션 |
 
 ## 들어 있는 것
 
@@ -54,7 +55,6 @@ node server.mjs          # http://localhost:8765
 | --- | --- | --- |
 | 사람 모델 · 걷기 · 뛰기 동작 | Microsoft Rocketbox Avatar Library | MIT (`assets/avatars/LICENSE-Rocketbox.md`) |
 | 주먹 · 점프 · 구르기 등 동작 | Quaternius Universal Animation Library 1 · 2 | CC0 1.0 (`assets/anims/LICENSE-Quaternius-UAL.txt`) |
-| 발차기 동작 | KayKit Character Animations 1.1 (Kay Lousberg) | CC0 1.0 (`assets/anims/LICENSE-KayKit.txt`) |
 | 하늘 HDRI · 바닥 그림 | Poly Haven | CC0 1.0 |
 | Three.js r160 | three.js authors | MIT |
 

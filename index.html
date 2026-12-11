@@ -89,6 +89,9 @@
     padding: 7px 12px; border-radius: 12px; font-size: 12.5px; box-shadow: 0 2px 6px rgba(0,0,0,.12);
     width: max-content; max-width: calc(100vw - 24px); text-align: center; line-height: 1.7; }
   kbd { background: #eef; color: #223; border-radius: 4px; padding: 1px 5px; font-family: inherit; font-weight: 700; }
+  /* 간단한 화면(옵션 · 기본 켬): 싸움에 필요 없는 칩을 숨기고 알림은 최근 3줄만 */
+  body.simple .chip:has(#c-doing), body.simple .chip:has(#c-deploy), body.simple .chip.fake { display: none; }
+  body.simple #log div:nth-last-child(n+4) { display: none; } body.simple #log div { background: rgba(30,30,40,.6); }
   #log { position: fixed; left: 12px; bottom: 84px; width: 310px; font-size: 13px; pointer-events: none; }
   #log div { background: rgba(30,30,40,.8); color: #fff; padding: 5px 10px; border-radius: 8px; margin-top: 4px; }
   #cross { position: fixed; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; display: none; pointer-events: none; }
@@ -101,6 +104,12 @@
   #ko { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column;
     background: rgba(120,0,0,.35); color: #fff; font-size: 64px; font-weight: 900; text-shadow: 0 4px 12px #000; pointer-events: none; }
   #ko small { font-size: 18px; font-weight: 600; }
+  #mode { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(16,18,24,.94); z-index: 21; color: #fff; }
+  #mode .mbox { background: #232733; border-radius: 18px; padding: 26px 30px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  #mode h2 { margin: 0 0 6px; color: #ffd34d; font-size: 24px; } #mode .msub { opacity: .7; font-size: 13px; margin-bottom: 18px; }
+  #mode .mrow { display: flex; gap: 14px; }
+  #mode button { width: 210px; padding: 20px 14px; border: 2px solid #3b4152; border-radius: 16px; background: #2c3140; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; font: inherit; }
+  #mode button:hover { border-color: #ffd34d; background: #343a4c; } #mode .mi { font-size: 44px; } #mode b { font-size: 19px; } #mode i { font-style: normal; font-size: 13px; opacity: .75; line-height: 1.4; }
   #create { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(16,18,24,.94); z-index: 20; color: #fff; }
   #create .box { display: flex; gap: 22px; background: #232733; border-radius: 18px; padding: 22px 26px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
   #create h2 { margin: 0 0 12px; color: #ffd34d; font-size: 22px; }
@@ -145,14 +154,31 @@
 <div id="chat"><div id="chat-log"></div><input id="chat-in" maxlength="60" placeholder="Enter 눌러 말하기 (보내기 Enter · 닫기 Esc)"></div>
 <div id="log"></div>
 <div id="cross"></div>
-<div id="lockhint">화면을 클릭하면 마우스로 시점을 돌립니다 (Esc 로 풀기)</div>
+<div id="lockhint">화면을 클릭하면 마우스로 시점을 돌립니다 (Esc = 옵션)</div>
+<div id="opt" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(16,18,24,.72);z-index:19;color:#fff">
+ <div style="background:#232733;border-radius:18px;padding:24px 28px;width:380px;box-shadow:0 10px 40px rgba(0,0,0,.5);font-size:15px">
+  <h2 style="margin:0 0 14px;color:#ffd34d;font-size:22px">⚙ 옵션</h2>
+  <label style="display:flex;justify-content:space-between;align-items:center;padding:9px 0">🔊 효과음 <input type="checkbox" id="o-sound"></label>
+  <label style="display:flex;justify-content:space-between;align-items:center;padding:9px 0">📳 맞을 때 화면 흔들림 <input type="checkbox" id="o-shake"></label>
+  <label style="display:flex;justify-content:space-between;align-items:center;padding:9px 0">🧹 간단한 화면 (칩 · 알림 줄이기) <input type="checkbox" id="o-simple"></label>
+  <label style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;gap:10px">🖱 마우스 감도 <span style="display:flex;align-items:center;gap:8px"><input type="range" id="o-sens" min="0.4" max="2.5" step="0.1" style="width:140px"><b id="o-sens-v" style="width:38px;text-align:right">×1.0</b></span></label>
+  <label style="display:flex;justify-content:space-between;align-items:center;padding:9px 0">🖥 화질 <select id="o-quality" style="padding:6px 10px;border-radius:8px;border:1px solid #3b4152;background:#1b1e27;color:#fff;font:inherit"><option value="low">낮음 (빠름)</option><option value="mid">보통</option></select></label>
+  <div style="display:flex;gap:8px;margin-top:14px"><button id="o-keys" style="flex:1;padding:10px;border:0;border-radius:10px;background:#3b4152;color:#fff;font:inherit;cursor:pointer">⌨ 조작법</button><button id="o-char" style="flex:1;padding:10px;border:0;border-radius:10px;background:#3b4152;color:#fff;font:inherit;cursor:pointer">🧑 캐릭터 · 방식 바꾸기</button></div>
+  <button id="o-go" style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:10px;background:#ffd34d;color:#222;font:inherit;font-weight:800;cursor:pointer">계속하기 (Esc)</button>
+ </div></div>
 <button id="keys-btn">⌨ 조작법 (H)</button>
 <div id="keys"></div>
 <div id="flash"></div>
 <div id="dead"><h2>쓰러졌습니다</h2><p id="dead-msg"></p><button id="dead-go" style="display:none">다시 시작 (Enter)</button></div>
+<div id="c-mode" style="position:fixed;top:58px;left:50%;transform:translateX(-50%);background:rgba(20,24,34,.85);color:#fff;border-radius:12px;padding:6px 14px;font-size:14px;font-weight:800;z-index:5;pointer-events:none">⚔️ 개인전</div>
+<div id="mode"><div class="mbox"><h2>⚔️ 어떻게 싸울까요?</h2><div class="msub">옷 바꾸는 거울에서 「적용」을 누르면 다시 고를 수 있습니다</div><div class="mrow">
+  <button data-mode="solo"><span class="mi">⚔️</span><b>개인전</b><i>모두가 서로 적 · NPC · 버그 방 · 임무 있음</i></button>
+  <button data-mode="team" data-side="red"><span class="mi">🔴</span><b>팀전 · 레드</b><i>유저끼리만 싸움 · 같은 팀은 안 맞음 · NPC · 버그 없음</i></button>
+  <button data-mode="team" data-side="blue"><span class="mi">🔵</span><b>팀전 · 블루</b><i>유저끼리만 싸움 · 같은 팀은 안 맞음 · NPC · 버그 없음</i></button>
+</div></div></div>
 <div id="create"><div class="box"><canvas id="create-view" width="600" height="800"></canvas>
   <div class="right"><h2 id="create-title">🧑 캐릭터 만들기</h2>
-    <label for="dept">팀 · 소속 (자유롭게 · 최대 12자 · 비워도 됨)</label><input id="dept" maxlength="12" placeholder="예: 번개 주먹단">
+    <label for="org">소속 (맞으면 소속 색 피가 튑니다)</label><select id="org" style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid #3b4152;background:#1b1e27;color:#fff;font:inherit"></select>
     <label for="nick">닉네임 (자유롭게 · 최대 12자)</label><input id="nick" maxlength="12" placeholder="예: 번개주먹">
     <div style="display:flex;gap:8px"><div style="flex:1"><label for="rank">직급 (자유롭게 · 최대 6자)</label><input id="rank" maxlength="6" placeholder="예: 매니저" list="rank-list"><datalist id="rank-list"><option value="인턴"><option value="사원"><option value="매니저"><option value="책임"><option value="팀장"><option value="실장"></datalist></div><div style="flex:1"><label for="ptitle">칭호 (자유롭게 · 최대 8자)</label><input id="ptitle" maxlength="8" placeholder="예: 야근의 신" list="title-list"><datalist id="title-list"><option value="야근의 신"><option value="칼퇴 요정"><option value="버그 헌터"><option value="배포 장인"><option value="회의 파괴자"><option value="커피 중독"></datalist></div></div>
     <label>격투 스타일</label><div class="grid" id="styles"></div><div class="note" id="style-desc"></div>
@@ -282,6 +308,11 @@ const RING = 6;        // 링 반 폭 (12m × 12m)
 const GAP = 1.1;       // 링 입구 반 폭
 const colliders = [];
 const envMeshes = [];  // 총알이 맞는 벽 · 가구
+const ROOM = { x: 27, door: 2 };                       // 방 나누는 벽의 x 위치 · 문 반 폭
+const SPOT = { coffee: { x: 34.4, z: -1.5 }, smoke: { x: 34.6, z: 6.5 } }; // 휴게실 커피 머신 · 흡연 자리 앞
+const inLounge = (p) => p.x > ROOM.x;                   // 동쪽 휴게실 = 평화 구역(때릴 수도 맞을 수도 없다)
+let peaceT = 0; function peaceMsg() { if (performance.now() - peaceT < 2500) return; peaceT = performance.now(); log('☮ 휴게실은 평화 구역입니다 · 여기서는 싸울 수 없습니다'); }
+const inOffice = (p) => Math.abs(p.x) < ROOM.x - 0.5;   // 가운데 NPC 사무실 안인가
 function addCollider(x, z, w, d, h = 2.2) { colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, h }); }
 function blocked(x, z, r, y = 0) {
   if (Math.abs(x) > HX - 0.3 || Math.abs(z) > HZ - 0.3) return true;
@@ -430,6 +461,7 @@ function zoneLabel(text, x, z) {
   const s = textSprite(text, { bg: 'rgba(20,24,34,.8)', fg: '#ffd34d', w: 512, h: 96, scale: 2.4, font: 46 });
   s.sprite.position.set(x, 2.5, z);
   scene.add(s.sprite);
+  return s.sprite;
 }
 [-7.5, -3.5, 0.5, 4.5].forEach((z) => { desk(-15.2, z, false); desk(-12.6, z, false); desk(12.6, z, false); desk(15.2, z, false); });
 zoneLabel('💻 개발팀', -13.9, -1.5);
@@ -545,7 +577,7 @@ function equip(kind) {
   Object.entries(heldMeshes).forEach(([k, m]) => { m.visible = k === kind; });
 }
 
-// 엄폐물(Q 로 붙는다) — 낮은 상자와 가림막을 사무실 곳곳에. 미션 기둥 · 힐링 팩 · 책상 자리는 피했다
+// 엄폐물(Z 로 붙는다) — 낮은 상자와 가림막을 사무실 곳곳에. 미션 기둥 · 힐링 팩 · 책상 자리는 피했다
 {
   const crateMat = std(0x8a6a44, { roughness: 0.8 }); const barMat = std(0x56606e, { roughness: 0.6, metalness: 0.3 });
   const crate = (x, z, h = 1.0) => { beginProp(); mesh(new THREE.BoxGeometry(1, h, 1), crateMat, x, h / 2, z); mesh(new THREE.BoxGeometry(1.04, 0.06, 1.04), std(0x6d5233, { roughness: 0.8 }), x, h - 0.03, z); addCollider(x, z, 1, 1, h); endProp(x, z, { name: '상자', mass: 2, dmg: 20, r: 0.6, top: 1.0 }); };
@@ -554,7 +586,21 @@ function equip(kind) {
   [[18, -1.5], [-18, -1.5], [18, 9], [-18, 9], [18, -9], [-18, -9]].forEach(([x, z]) => barrier(x, z, false));
   [[3.4, 7.4], [-3.4, 7.4], [0, -7.6], [9.5, -11.5], [-9.5, -11.5]].forEach(([x, z]) => barrier(x, z, true));
   // 새 구역(x ±27 ~ ±36) — 서쪽 📦 창고(상자 · 가림막) · 동쪽 ☕ 라운지(소파 · 탁자)
-  zoneLabel('📦 창고', -31, 0); zoneLabel('☕ 라운지', 31, 0);
+  ROOM.bugLabel = zoneLabel('🐛 버그 방', -31, 0); zoneLabel('☕ 휴게실 · ☮ 평화 구역', 31, 0); zoneLabel('🤖 NPC 사무실', 0, 12.6);
+  // 방 나누는 벽(x = ±27) — 가운데 4m 는 문으로 비운다. 가운데 = NPC 사무실 · 서쪽 = 버그 방 · 동쪽 = 휴게실(NPC 는 들어오지 않는다)
+  { const wm = std(0xd9dde3, { roughness: 0.85 }); const len = HZ - ROOM.door;
+    [-ROOM.x, ROOM.x].forEach((x) => [-1, 1].forEach((sg) => { const z = sg * (ROOM.door + len / 2); mesh(new THREE.BoxGeometry(0.16, 2.5, len), wm, x, 1.25, z); addCollider(x, z, 0.16, len, 2.5); })); }
+  // 방마다 분위기를 다르게: 버그 방 = 어두운 초록 바닥 + 초록 빛 + 둥지 · 휴게실 = 따뜻한 카펫 + 노란 빛
+  { const w = HX - ROOM.x; const tile = (x, color, extra) => { const m = mesh(new THREE.PlaneGeometry(w, HZ * 2), std(color, extra), x, 0.012, 0, { cast: false }); m.rotation.x = -Math.PI / 2; };
+    tile(-(ROOM.x + w / 2), 0x24402b, { roughness: 0.95 }); tile(ROOM.x + w / 2, 0x8a5a44, { roughness: 1 });
+    const gl = new THREE.PointLight(0x5dff7a, 14, 16, 1.6); gl.position.set(-31.5, 2.2, 0); scene.add(gl);
+    const wl = new THREE.PointLight(0xffc27a, 12, 16, 1.6); wl.position.set(31.5, 2.3, 2); scene.add(wl);
+    [[-34.6, -9], [-34.8, 10.5], [-28.6, -12.6]].forEach(([x, z]) => { const n = mesh(new THREE.SphereGeometry(0.55, 14, 10), std(0x3fae4c, { emissive: 0x2bd44a, emissiveIntensity: 0.9, roughness: 0.4 }), x, 0.3, z, { cast: false }); n.scale.set(1, 0.6, 1); }); }
+  // 휴게실: 커피 머신 · 흡연 자리 — 앞에서 F
+  { mesh(new THREE.BoxGeometry(0.7, 1.5, 0.6), std(0x2b2f3a, { roughness: 0.4, metalness: 0.5 }), SPOT.coffee.x + 0.6, 0.75, SPOT.coffee.z); mesh(new THREE.BoxGeometry(0.1, 0.5, 0.4), std(0xff7a3d, { emissive: 0xff7a3d, emissiveIntensity: 0.6 }), SPOT.coffee.x + 0.22, 1.1, SPOT.coffee.z); addCollider(SPOT.coffee.x + 0.6, SPOT.coffee.z, 0.7, 0.6, 1.5);
+    mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.9, 14), std(0x7d848f, { roughness: 0.4, metalness: 0.7 }), SPOT.smoke.x + 0.5, 0.45, SPOT.smoke.z); addCollider(SPOT.smoke.x + 0.5, SPOT.smoke.z, 0.4, 0.4, 0.9);
+    const l1 = textSprite('☕ 커피 · F', { bg: 'rgba(20,24,34,.82)', fg: '#ffb86b', w: 300, h: 76, scale: 1.0, font: 38 }).sprite; l1.position.set(SPOT.coffee.x + 0.6, 1.95, SPOT.coffee.z); scene.add(l1);
+    const l2 = textSprite('🚬 흡연 · F', { bg: 'rgba(20,24,34,.82)', fg: '#c9d1dc', w: 300, h: 76, scale: 1.0, font: 38 }).sprite; l2.position.set(SPOT.smoke.x + 0.5, 1.4, SPOT.smoke.z); scene.add(l2); }
   [[-29, -10], [-30.2, -10], [-33, -6], [-28.5, -3], [-33.5, 2], [-29.5, 5], [-32, 9], [-30.8, 9], [-28, 11.5], [-34, -11.5]].forEach(([x, z]) => crate(x, z));
   [[-31, -7.5], [-31, 6.5]].forEach(([x, z]) => barrier(x, z, true)); [[-28, 1], [-34, 5]].forEach(([x, z]) => barrier(x, z, false));
   const sofaMat = std(0x3f6b8a, { roughness: 0.9 });
@@ -678,13 +724,12 @@ const ROSTER = [
   { file: 'Female_Adult_12', role: '주니어 C', team: 'junior' },
   { file: 'Security_Male_01', role: '경비', team: 'sec' },
   // 🤖 NPC — 사무실을 돌아다니다 가까이 오거나 맞으면 덤빈다. 쓰러뜨리면 코인. 각자 화면에서 따로 돈다(다른 사람 화면에는 안 보임)
-  { file: 'Business_Male_03', role: '🤖 NPC 1', team: 'npc', npc: true },
-  { file: 'Female_Adult_14', role: '🤖 NPC 2', team: 'npc', npc: true },
-  { file: 'Male_Adult_09', role: '🤖 NPC 3', team: 'npc', npc: true },
-  // 더미 3명 — 지어낸 이름. 자기들끼리 싸우다가 상대를 랜덤으로 바꾸고, 유저에게도 덤빈다
-  { file: 'Business_Female_02', role: '스트리머 불주먹', team: 'dummy', npc: true, dummy: true },
-  { file: 'Security_Male_01', role: '스트리머 야근왕', team: 'dummy', npc: true, dummy: true },
-  { file: 'Male_Adult_13', role: '스트리머 새벽반', team: 'dummy', npc: true, dummy: true },
+  { file: 'Business_Male_03', role: '🤖 NPC 1', team: 'npc', npc: true, org: 'naver' },
+  { file: 'Female_Adult_14', role: '🤖 NPC 2', team: 'npc', npc: true, org: 'kakao' },
+  // 도망자 — 싸우지 않고 누가 다가오면 달아난다. 잡으면 코인을 많이 떨군다
+  { file: 'Male_Adult_09', role: '🏃 도망자', team: 'npc', npc: true, flee: true, org: 'toss' },
+  // 더미 1명 — 지어낸 이름. 자기들끼리 싸우다가 상대를 랜덤으로 바꾸고, 유저에게도 덤빈다
+  { file: 'Business_Female_02', role: '스트리머 불주먹', team: 'dummy', npc: true, dummy: true, org: 'soop' },
 ].filter((d) => (SOLO ? d.player || d.npc : !d.npc));
 const NPC = { hp: 60, sight: 4.5, aggroSec: 9 };
 const PLAYER_DEF = ROSTER.find((d) => d.player);
@@ -698,7 +743,7 @@ const OUTFITS = [
 ];
 const PROFILE_KEY = 'ring.profile.v1';
 const profile = (() => { try { return { file: 'Male_Adult_17', nick: '나', dept: '', ...JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}') }; } catch (e) { return { file: 'Male_Adult_17', nick: '나', dept: '' }; } })();
-const displayName = (dept, nick, title = '', rank = '') => `${title ? `[${title}] ` : ''}${dept ? `${dept} · ` : ''}${nick}${rank ? ` ${rank}` : ''}`;
+const displayName = (dept, nick, title = '', rank = '') => `${dept ? `[${dept}] ` : ''}${nick}${rank ? ` ${rank}` : ''}${title ? `‹${title}›` : ''}`; // ‹칭호› 는 이름표 아래 작은 글씨로 따로 그린다
 // 격투 스타일 — 장점과 약점이 하나씩. punch · kick = 피해 배수, pspd · kspd = 동작 속도 배수, def = 받는 피해 배수
 const STYLES = {
   boxing: { name: '복싱', icon: '🥊', punch: 1.25, kick: 0.7, pspd: 1.2, kspd: 0.9, reach: 0, def: 1, desc: '주먹 피해 +25% · 주먹 속도 +20% / 발차기 피해 −30%' },
@@ -706,6 +751,35 @@ const STYLES = {
   wrestling: { name: '레슬링', icon: '🤼', punch: 0.8, kick: 0.75, pspd: 0.9, kspd: 0.9, reach: 0, def: 1, throw: true, body: 2, hp: 130, desc: '체력 130 · 몸통 박치기 · 점프 공격 피해 ×2 · 훅(K) = 메치기(무조건 넘어짐) / 주먹 −20% · 발차기 −25% · 동작 −10%' },
 };
 if (profile.style === 'jiujitsu') profile.style = 'wrestling'; // 예전 이름으로 저장된 값
+// 소속 — 맞으면 소속 색 피가 튄다(이름만 쓰고 로고 · 그림은 쓰지 않는다)
+const ORGS = { naver: { name: '네이버', blood: 0x03c75a }, kakao: { name: '카카오', blood: 0xffd400 }, soop: { name: 'SOOP', blood: 0x2f7bff }, line: { name: '라인', blood: 0x9be15d }, coupang: { name: '쿠팡', blood: 0xff8a3d },
+  toss: { name: '토스', blood: 0x7fd0ff }, baemin: { name: '배달의민족', blood: 0x2ac1bc }, daangn: { name: '당근', blood: 0xff6f0f }, nexon: { name: '넥슨', blood: 0xb07cff }, none: { name: '무소속', blood: 0xff4040 } };
+const orgOf = (o) => ORGS[!o ? 'none' : o.isPlayer ? profile.org : o.s ? o.s.org : o.def.org] || ORGS.none;
+// 싸움 방식 — 개인전: 모두가 서로 적 · 팀전: 레드 / 블루로 나뉘고 같은 팀끼리는 피해가 들어가지 않는다
+const SIDE = { red: { name: '레드', icon: '🔴', color: '#ff5a5a' }, blue: { name: '블루', icon: '🔵', color: '#4d9bff' } };
+const MODE = { mode: profile.mode === 'team' ? 'team' : 'solo', side: profile.side === 'blue' ? 'blue' : 'red', score: { red: 0, blue: 0 } };
+{ const q = new URLSearchParams(location.search); if (q.get('mode') === 'team' || q.get('mode') === 'solo') MODE.mode = q.get('mode'); if (SIDE[q.get('side')]) MODE.side = q.get('side'); } // 시험용 주소 값
+const myTeam = () => (MODE.mode === 'team' ? MODE.side : '');
+const teamOf = (o) => (!o ? '' : o.isPlayer ? myTeam() : o.s ? o.s.team || '' : MODE.mode === 'team' ? o.def.side || '' : ''); // 나 · 접속자(서버가 알려 준 팀) · NPC
+const ally = (a, b) => { const t = teamOf(a); return !!t && a !== b && t === teamOf(b); };
+const TEAM_MAX = 15; // 팀마다 정원
+function teamCount() { // 지금 접속한 사람 기준(나 포함)
+  const n = { red: 0, blue: 0 }; if (myTeam()) n[myTeam()] += 1;
+  try { MP.others.forEach((o) => { if (o.s && n[o.s.team] !== undefined) n[o.s.team] += 1; }); } catch (e) { /* 접속 정보가 만들어지기 전(처음 불러올 때)에는 나만 센다 */ }
+  return n;
+}
+function updateScore() {
+  const el = document.getElementById('c-mode'); if (!el) return;
+  if (MODE.mode !== 'team') { el.textContent = '⚔️ 개인전'; return; }
+  const n = teamCount();
+  el.textContent = `🔴 레드 ${n.red}/${TEAM_MAX}명 · ${MODE.score.red}점  :  ${MODE.score.blue}점 · 블루 ${n.blue}/${TEAM_MAX}명 🔵  (나는 ${SIDE[MODE.side].name})`;
+}
+function applyMode() { // NPC 를 두 팀에 나눈다: 첫 NPC 는 내 팀, 나머지는 상대 팀(2 대 2)
+  ROSTER.forEach((d) => { if (d.npc) d.off = MODE.mode === 'team'; }); // 팀전: NPC · 도망자 · 버그 없이 유저끼리만 싸운다
+  if (ROOM.bugLabel) { ROOM.bugLabel.material.map = textSprite(MODE.mode === 'team' ? '📦 창고' : '🐛 버그 방', { bg: 'rgba(20,24,34,.8)', fg: '#ffd34d', w: 512, h: 96, scale: 2.4, font: 46 }).sprite.material.map; }
+  updateScore();
+}
+applyMode();
 const myStyle = () => STYLES[profile.style] || STYLES.boxing; // 이름표 · 접속 칸에 보이는 이름
 const RANK_STARS = { director: 5, chief: 4, manager: 3, senior: 2, junior: 1, sec: 0, me: 0 };
 // 동작 이름 → Quaternius UAL 클립 이름 (CC0 · assets/anims/LICENSE-Quaternius-UAL.txt)
@@ -736,12 +810,12 @@ async function loadRbClip(sex, name) {
 }
 const CLIPS = {
   crouch: 'Crouch_Idle_Loop', crouchWalk: 'Crouch_Fwd_Loop',
-  jumpStart: 'Jump_Start', jumpAir: 'Jump_Loop', jumpLand: 'Jump_Land', roll: 'Roll',
+  flip: 'NinjaJump_Idle_Loop', climb: 'ClimbUp_1m', jumpStart: 'Jump_Start', jumpAir: 'Jump_Loop', jumpLand: 'Jump_Land', roll: 'Roll',
   slideStart: 'Slide_Start', slide: 'Slide_Loop', slideExit: 'Slide_Exit',
   jab: 'Punch_Jab', cross: 'Punch_Cross', hook: 'Melee_Hook',
   pickup: 'PickUp_Table', pIdle: 'Pistol_Idle_Loop', pAim: 'Pistol_Aim_Neutral', pAimUp: 'Pistol_Aim_Up', pAimDown: 'Pistol_Aim_Down',
   pShoot: 'Pistol_Shoot', pReload: 'Pistol_Reload', hit: 'Hit_Chest', death: 'Death01', getUp: 'LayToIdle',
-  guard: 'Sword_Block', guardBreak: 'Idle_Shield_Break', knockback: 'Hit_Knockback',
+  guard: 'Sword_Block', guardBreak: 'Idle_Shield_Break', knockback: 'Hit_Knockback', consume: 'Consume', carry: 'Walk_Carry_Loop', throw: 'OverhandThrow',
 };
 const BLANK_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/58BAAQAAf/ArrzKAAAAAElFTkSuQmCC';
 function managerFor(dir) {
@@ -802,14 +876,77 @@ function legLen(get, sp) {
 }
 // 대상(사람 모델 하나)마다 한 번: 쉬는 자세 · 맞춤 회전을 구해 둔다
 const RT_CFG = { pairs: RT_PAIRS, pelvis: 'pelvis', leg: ['thigh_l', 'calf_l', 'foot_l'], ball: ['ball_l', 'ball_r'] };
-// KayKit(발차기) 뼈 이름 — GLTFLoader 가 이름의 점을 지워 upperarm.l → upperarml 이 된다
-const KK_PAIRS = [['hips', 'Bip01_Pelvis', null], ['spine', 'Bip01_Spine', 'chest'], ['chest', 'Bip01_Spine2', 'head'], ['head', 'Bip01_Head', null]];
-['l', 'r'].forEach((sd) => { const S = sd.toUpperCase();
-  KK_PAIRS.push([`upperarm${sd}`, `Bip01_${S}_UpperArm`, `lowerarm${sd}`], [`lowerarm${sd}`, `Bip01_${S}_Forearm`, `wrist${sd}`], [`wrist${sd}`, `Bip01_${S}_Hand`, null],
-    [`upperleg${sd}`, `Bip01_${S}_Thigh`, `lowerleg${sd}`], [`lowerleg${sd}`, `Bip01_${S}_Calf`, `foot${sd}`], [`foot${sd}`, `Bip01_${S}_Foot`, `toes${sd}`], [`toes${sd}`, `Bip01_${S}_Toe0`, null]); });
-const KK_CFG = { pairs: KK_PAIRS, pelvis: 'hips', leg: ['upperlegl', 'lowerlegl', 'footl'], ball: ['toesl', 'toesr'] };
-function addKick(obj, clips) { // 발차기 동작을 이 사람 모델에 옮겨 심는다(실패해도 나머지는 그대로)
-  try { if (LIB.kk) clips.kick = retarget(LIB.kk, LIB.kkClip, makeRig(LIB.kk, obj)); } catch (e) { console.warn('발차기 동작 옮기기 실패', e); }
+// 발차기 동작 — 싸움 자세(잽 동작의 첫 장면)에서 오른 다리만 움직여 만든다: 무릎을 접어 올림 → 앞으로 뻗음 → 내림
+// (옮겨 심은 발차기는 팔이 양옆으로 벌어져 어색해서 바꿨다)
+function addKick(obj, clips) { addKickSide(obj, clips, 'R', 'kick'); addKickSide(obj, clips, 'L', 'kickL'); addWeave(obj, clips, -1, 'weaveL'); addWeave(obj, clips, 1, 'weaveR'); addWeave(obj, clips, 0, 'backstep'); } // 오른발 · 왼발 · 피하기
+// 피하기 동작 — 싸움 자세 그대로 다리는 두고 허리 뼈 3개만 나눠 숙인다(위빙). 머리는 절반만 따라가 시선이 앞을 본다. side: -1 왼쪽 · 1 오른쪽 · 0 뒤(윗몸을 뒤로 젖힘)
+function addWeave(obj, clips, side, clipName) {
+  try {
+    const bone = (n) => obj.getObjectByName(n);
+    const chain = ['Bip01_Spine', 'Bip01_Spine1', 'Bip01_Spine2'].map(bone).filter(Boolean); const head = bone('Bip01_Head'); const rth = bone('Bip01_R_Thigh'); const lth = bone('Bip01_L_Thigh');
+    if (!chain.length || !head || !rth || !lth || !clips.jab) return;
+    const mx = new THREE.AnimationMixer(obj); mx.clipAction(clips.jab).play(); mx.setTime(0); obj.updateMatrixWorld(true);
+    const inv = obj.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const rel = (o) => inv.clone().multiply(o.getWorldQuaternion(new THREE.Quaternion()));
+    const wp = (o) => o.getWorldPosition(new THREE.Vector3());
+    const bones = []; obj.traverse((o) => { if (o.isBone) bones.push(o); });
+    const stance = bones.map((o) => [o.name, o.quaternion.toArray()]);
+    const right = wp(rth).sub(wp(lth)).applyQuaternion(inv); right.y = 0; right.normalize();
+    const fwd = new THREE.Vector3(0, 1, 0).cross(right).normalize(); const lat = new THREE.Vector3(0, -1, 0).cross(fwd).normalize();
+    const W0 = chain.map(rel); const P0 = chain.map((o) => rel(o.parent)); const H0 = rel(head); const HP0 = rel(head.parent);
+    mx.stopAllAction(); mx.uncacheRoot(obj);
+    const DUR = 0.36; const N = 15; const deg = Math.PI / 180; const n = chain.length;
+    const times = new Float32Array(N); const qs = chain.map(() => new Float32Array(N * 4)); const hq = new Float32Array(N * 4);
+    const bend = (fr, k) => (side === 0 ? new THREE.Quaternion().setFromAxisAngle(lat, 20 * deg * fr * k)
+      : new THREE.Quaternion().setFromAxisAngle(fwd, side * 36 * deg * fr * k).multiply(new THREE.Quaternion().setFromAxisAngle(lat, -20 * deg * fr * k))); // 옆: 옆으로 숙이며 앞으로 · 뒤: 뒤로 젖힘
+    for (let i = 0; i < N; i++) {
+      const u = i / (N - 1); times[i] = u * DUR; const k = Math.sin(Math.min(1, u / 0.9) * Math.PI) ** 0.7; // 빠르게 숙였다가 돌아온다
+      chain.forEach((o, j) => { bend(j / n, k).multiply(P0[j]).invert().multiply(bend((j + 1) / n, k)).multiply(W0[j]).toArray(qs[j], i * 4); });
+      bend(1, k).multiply(HP0).invert().multiply(bend(0.5, k)).multiply(H0).toArray(hq, i * 4);
+    }
+    const moving = { [head.name]: hq }; chain.forEach((o, j) => { moving[o.name] = qs[j]; });
+    const tracks = stance.map(([name, q]) => (moving[name] ? new THREE.QuaternionKeyframeTrack(`${name}.quaternion`, times, moving[name]) : new THREE.QuaternionKeyframeTrack(`${name}.quaternion`, [0, DUR], [...q, ...q])));
+    clips[clipName] = new THREE.AnimationClip(clipName, DUR, tracks);
+  } catch (e) { console.warn('피하기 동작 만들기 실패', e); }
+}
+function addKickSide(obj, clips, SD, clipName) {
+  try {
+    const bone = (n) => obj.getObjectByName(n);
+    const thigh = bone(`Bip01_${SD}_Thigh`); const calf = bone(`Bip01_${SD}_Calf`); const foot = bone(`Bip01_${SD}_Foot`); const toe = bone(`Bip01_${SD}_Toe0`);
+    const spine = bone('Bip01_Spine'); const pelvis = bone('Bip01_Pelvis');
+    if (!thigh || !calf || !foot || !toe || !spine || !pelvis || !clips.jab) return;
+    const mx = new THREE.AnimationMixer(obj); mx.clipAction(clips.jab).play(); mx.setTime(0); obj.updateMatrixWorld(true);
+    const inv = obj.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const rel = (o) => inv.clone().multiply(o.getWorldQuaternion(new THREE.Quaternion())); // 모델 기준 방향
+    const wp = (o) => o.getWorldPosition(new THREE.Vector3());
+    const bones = []; obj.traverse((o) => { if (o.isBone) bones.push(o); });
+    const stance = bones.map((o) => [o.name, o.quaternion.toArray()]);
+    const pelvisPos = pelvis.position.toArray();
+    // 앞 = 골반이 향한 쪽(위 × 오른쪽). 싸움 자세에서는 뒷발이 바깥으로 돌아가 있어 발끝 방향을 쓰면 다리가 옆으로 올라간다
+    const rth = bone('Bip01_R_Thigh'); const lth = bone('Bip01_L_Thigh'); if (!lth || !rth) return;
+    const right = wp(rth).sub(wp(lth)).applyQuaternion(inv); right.y = 0; right.normalize();
+    const fwd = new THREE.Vector3(0, 1, 0).cross(right).normalize();
+    const axis = new THREE.Vector3(0, -1, 0).cross(fwd).normalize();                       // 다리를 앞으로 드는 회전축
+    const T0 = rel(thigh); const C0 = rel(calf); const S0 = rel(spine); const Pt = rel(thigh.parent).invert(); const Ps = rel(spine.parent).invert(); const T0i = T0.clone().invert();
+    mx.stopAllAction(); mx.uncacheRoot(obj);
+    const DUR = 0.62; const N = 23; const deg = Math.PI / 180;
+    const key = (u, pts) => { for (let i = 1; i < pts.length; i++) if (u <= pts[i][0]) { const k = (u - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]); const e = k * k * (3 - 2 * k); return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * e; } return pts[pts.length - 1][1]; };
+    const times = new Float32Array(N); const qt = new Float32Array(N * 4); const qc = new Float32Array(N * 4); const qs = new Float32Array(N * 4);
+    const R = (a) => new THREE.Quaternion().setFromAxisAngle(axis, a);
+    for (let i = 0; i < N; i++) {
+      const u = i / (N - 1); times[i] = u * DUR;
+      const lift = key(u, [[0, 0], [0.3, 72], [0.46, 88], [0.58, 84], [1, 0]]) * deg;   // 허벅지 올림
+      const bend = key(u, [[0, 0], [0.3, 108], [0.46, 4], [0.58, 10], [0.78, 60], [1, 0]]) * deg; // 무릎 접음
+      const lean = key(u, [[0, 0], [0.46, 13], [0.6, 11], [1, 0]]) * deg;               // 윗몸 뒤로
+      Pt.clone().multiply(R(lift)).multiply(T0).toArray(qt, i * 4);
+      T0i.clone().multiply(R(-bend)).multiply(C0).toArray(qc, i * 4);
+      Ps.clone().multiply(R(lean)).multiply(S0).toArray(qs, i * 4);
+    }
+    const moving = { [thigh.name]: qt, [calf.name]: qc, [spine.name]: qs };
+    const tracks = stance.map(([name, q]) => (moving[name] ? new THREE.QuaternionKeyframeTrack(`${name}.quaternion`, times, moving[name]) : new THREE.QuaternionKeyframeTrack(`${name}.quaternion`, [0, DUR], [...q, ...q])));
+    tracks.push(new THREE.VectorKeyframeTrack(`${pelvis.name}.position`, [0, DUR], [...pelvisPos, ...pelvisPos]));
+    clips[clipName] = new THREE.AnimationClip(clipName, DUR, tracks);
+  } catch (e) { console.warn('발차기 동작 만들기 실패', e); }
 }
 function makeRig(src, obj) {
   const C = src.cfg || RT_CFG;
@@ -911,10 +1048,19 @@ const LIB = {}; // 불러온 동작 묶음 — 같이 하기에서 다른 사람
 function fighterLabel(f) {
   const { c, ctx, tex } = f.label;
   ctx.clearRect(0, 0, c.width, c.height);
-  roundRect(ctx, 4, 4, c.width - 8, 56, 26, 'rgba(20,24,34,.82)');
-  roundRect(ctx, 16, 18, 28, 28, 14, TEAM_COLOR[f.def.team]);
+  const isNpc = !!f.def.npc; const kindColor = isNpc ? '#ffd34d' : '#5fd38d';
+  if (isNpc) roundRect(ctx, 1, 1, c.width - 2, 62, 29, '#ffd34d'); // NPC 는 노란 테두리
+  roundRect(ctx, 4, 4, c.width - 8, 56, 26, isNpc ? 'rgba(52,44,16,.92)' : 'rgba(20,24,34,.82)');
+  const sd = SIDE[teamOf(f)];
+  roundRect(ctx, 12, 14, 62, 36, 12, sd ? sd.color : kindColor); // 꼬리표: 팀전이면 팀 색
+  ctx.font = `900 21px ${FONT}`; ctx.fillStyle = '#14181f'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(isNpc ? 'NPC' : f.isPlayer ? '나' : '유저', 43, 33);
   ctx.font = `800 27px ${FONT}`; ctx.fillStyle = f.def.npc ? '#ffd34d' : '#5fd38d'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; // 유저 = 초록 · NPC · 더미 = 노랑
-  ctx.fillText(f.ko > 0 ? `${f.def.role} 💫` : f.def.role, 54, 33, c.width - 54 - 16 - (RANK_STARS[f.def.team] ? 70 : 0));
+  { const role = f.def.role; const ti = role.indexOf('‹'); const main = (ti < 0 ? role : role.slice(0, ti)) + (f.ko > 0 ? ' 💫' : ''); const sub = ti < 0 ? '' : role.slice(ti + 1).replace('›', '');
+    const m = main.match(/^\[([^\]]+)\] (.*)$/); const maxW = c.width - 84 - 16 - (RANK_STARS[f.def.team] ? 70 : 0); const y = sub ? 24 : 33; let x = 84;
+    if (sub) ctx.font = `800 23px ${FONT}`;
+    if (m) { const tag = `[${m[1]}] `; ctx.fillStyle = `#${orgOf(f).blood.toString(16).padStart(6, '0')}`; ctx.fillText(tag, x, y); x += ctx.measureText(tag).width; ctx.fillStyle = kindColor; ctx.fillText(m[2], x, y, Math.max(40, maxW - (x - 84))); } // 소속은 소속 색으로
+    else ctx.fillText(main, x, y, maxW);
+    if (sub) { ctx.font = `700 15px ${FONT}`; ctx.fillStyle = '#c8cfdb'; ctx.fillText(sub, 84, 46, maxW); } }
   const stars = RANK_STARS[f.def.team] || 0;
   if (stars) { ctx.fillStyle = '#ffd34d'; ctx.font = `800 20px ${FONT}`; ctx.textAlign = 'right'; ctx.fillText('★'.repeat(stars), c.width - 16, 33); }
   roundRect(ctx, 16, 68, c.width - 32, 14, 7, '#3a3f4c');
@@ -949,7 +1095,7 @@ const onceProgress = (f) => { if (!f.once) return 1; const a = f.actions[f.once]
 const ATK = { jab: { hitAt: 0.35, reach: 1.15, dmg: 6 }, cross: { hitAt: 0.4, reach: 1.2, dmg: 10 }, hook: { hitAt: 0.45, reach: 1.15, dmg: 20 }, kick: { hitAt: 0.45, reach: 1.5, dmg: 16 } }; // 잽 작게 · 훅 크게
 const MOVE_DMG = { slam: 18, slamR: 1.5, tackle: 12, tackleKb: 0.8 }; // 점프 공격(착지 때 주변) · 달리며 부딪히기
 const GUN = { mag: 12, dmg: 22, range: 40, cooldown: 0.22, reserveMax: 60 };
-let reserve = 36; // 예비 탄 — 장전할 때 여기서 채운다 · 무기고 탄약 상자(E)에서 60 까지 채운다
+let reserve = 36; // 예비 탄 — 장전할 때 여기서 채운다 · 무기고 탄약 상자(F)에서 60 까지 채운다
 const POW = ['퍽!', '빡!', '쾅!', '퍼억!'];
 // 때리는 무기 — 주먹 동작(잽 · 스트레이트 · 훅)을 그대로 쓰고, 피해 배수와 닿는 거리를 늘린다
 const WEAPONS = {
@@ -1035,6 +1181,13 @@ let coins = 0;
 const stat = { npc: 0, deaths: 0 };
 const shopEl = document.getElementById('shop');
 const shopOpen = () => shopEl.style.display === 'block';
+const DEATH_TAX = { min: 100, rate: 0.2 }; // 코인이 100 이상이면 쓰러질 때 20% 를 잃는다
+function loseCoins() {
+  if (coins < DEATH_TAX.min) return 0;
+  const loss = Math.floor(coins * DEATH_TAX.rate); coins -= loss; document.getElementById('coins').textContent = coins;
+  log(`💸 쓰러져서 코인 ${loss} 잃음 (${Math.round(DEATH_TAX.rate * 100)}% · 남은 코인 ${coins})`); if (shopOpen()) renderShop();
+  return loss;
+}
 function addCoins(n, why) { coins += n; document.getElementById('coins').textContent = coins; if (why) log(`💰 +${n} ${why} (보유 ${coins})`); if (shopOpen()) renderShop(); }
 function buy(it) {
   if (coins < it.price || !player || player.ko > 0) return;
@@ -1070,12 +1223,12 @@ function toggleShop(force) {
 // 🤖 NPC 가 다시 나타날 자리 — 사무실 안의 막히지 않은 아무 곳
 function npcPoint() {
   for (let i = 0; i < 40; i++) {
-    const x = (rand() - 0.5) * (HX * 2 - 4); const z = (rand() - 0.5) * (HZ * 2 - 8);
+    const x = (rand() - 0.5) * (ROOM.x * 2 - 4); const z = (rand() - 0.5) * (HZ * 2 - 8); // NPC 는 가운데 사무실 안에서만 돌아다닌다
     if (!blocked(x, z, 0.5, 0)) return v3(x, 0, z);
   }
   return v3(0, 0, -8);
 }
-// 📋 퀘스트 — 퀘스트 담당(로비)에게 E 로 말을 걸면 임무 하나를 퀘스트로 받는다. NPC · 더미를 정해진 수만큼 쓰러뜨리고 돌아와 E → 보상
+// 📋 퀘스트 — 퀘스트 담당(로비)에게 F 로 말을 걸면 임무 하나를 퀘스트로 받는다. NPC · 더미를 정해진 수만큼 쓰러뜨리고 돌아와 F → 보상
 // 임무 목록은 quests.json(지어낸 임무 · 실제 회사 정보 없음)
 const QUEST_SPOT = v3(2.6, 0, 9.9);
 const quest = { list: [], idx: 0, cur: null, done: 0 };
@@ -1085,6 +1238,20 @@ const qdlg = document.getElementById('qdlg');
 const questOpen = () => qdlg.style.display === 'block';
 function closeQuest() { qdlg.style.display = 'none'; }
 // E → 화면 가운데 대화 창: 티켓 · 조건 · 보상을 보여 주고 수락 / 보상 받기 버튼(또는 E 한 번 더)
+// 퀘스트 종류 — 받을 때마다 차례로 바뀐다. need: 채울 수 · label: 진행 표시 · ask: 담당이 하는 말
+const QUEST_KINDS = [
+  { kind: 'ko', need: (n) => 2 + (n % 3), label: () => 'NPC 쓰러뜨리기', ask: (q) => `NPC · 더미 ${q.need}명을 쓰러뜨리고 돌아오면` },
+  { kind: 'target', need: () => 1, pick: true, label: (q) => `${q.who} 혼내 주기`, title: (q) => `${q.who} 좀 때려 주기`, ask: (q) => `「${q.who}」 때문에 다들 힘들어합니다. 한 번 쓰러뜨리고 돌아오면` },
+  { kind: 'bug', need: () => 4, label: () => '버그 잡기', title: () => '버그 방의 버그 잡기', ask: (q) => `서쪽 버그 방에서 버그 ${q.need}마리를 잡고 돌아오면` },
+  { kind: 'flee', need: () => 1, label: () => '도망자 잡기', title: () => '도망 다니는 사람 붙잡기', ask: () => '사무실을 뛰어다니는 🏃 도망자를 쓰러뜨리고 돌아오면', bonus: 60 },
+  { kind: 'prop', need: () => 2, label: () => '가구 던져 맞히기', title: () => '의자로 버릇 고쳐 주기', ask: (q) => `가구(F 로 들기)를 던져서 ${q.need}번 맞히고 돌아오면` },
+  { kind: 'coffee', need: () => 1, label: () => '커피 마시기', title: () => '휴게실에서 커피 한 잔', ask: () => '동쪽 휴게실 커피 머신에서 커피 한 잔 마시고 돌아오면', bonus: -50 },
+];
+function questCount(kind, who) {
+  const q = quest.cur; if (!q || q.kind !== kind || q.got >= q.need || (kind === 'target' && q.who !== who)) return;
+  q.got += 1; if (q.got >= q.need) log(`📋 ${q.t.key} 조건 달성 · 퀘스트 담당에게 돌아가 F`);
+  refreshBoards();
+}
 function questTalk() {
   if (questOpen()) { const b = qdlg.querySelector('button.main'); if (b) b.click(); else closeQuest(); return; }
   if (document.pointerLockElement) document.exitPointerLock();
@@ -1093,32 +1260,36 @@ function questTalk() {
   el('h3', '', '📋 퀘스트 담당');
   const btns = () => el('div', 'btns');
   const btn = (row, txt, fn, main) => { const b = document.createElement('button'); b.textContent = txt; b.className = main ? 'main' : 'sub'; b.onclick = fn; row.appendChild(b); };
+  if (MODE.mode === 'team') { el('div', 'say', '「팀전에서는 임무가 없습니다. 상대 팀과 싸워 주세요.」'); btn(btns(), '닫기 (Esc)', closeQuest, true); return; }
   if (!quest.list.length) { el('div', 'say', '지금은 줄 임무가 없습니다.'); btn(btns(), '닫기 (Esc)', closeQuest, true); return; }
   const card = (t) => { const c = el('div', 'tk'); const k = document.createElement('b'); k.textContent = `${t.key} `; c.appendChild(k); c.appendChild(document.createTextNode(`${t.title} · ${t.status}`)); };
   if (!quest.cur) {
-    const t = quest.list[quest.idx % quest.list.length];
-    const n = Number(t.key.replace(/\D/g, '')) || 0;
-    const need = 2 + (n % 3);                 // 임무마다 2 ~ 4명
-    const reward = 40 + need * 30;            // 100 · 130 · 160 코인
+    const base = quest.list[quest.idx % quest.list.length];
+    const K = QUEST_KINDS[quest.idx % QUEST_KINDS.length];
+    const n = Number(base.key.replace(/\D/g, '')) || 0;
+    const q = { kind: K.kind, need: K.need(n), got: 0 };
+    if (K.pick) { const c = fighters.filter((o) => !o.isPlayer && o.def.npc && !o.def.flee); q.who = c.length ? c[Math.floor(Math.random() * c.length)].def.role : 'NPC'; }
+    q.reward = Math.max(40, 40 + q.need * 30 + (K.bonus || 0)); q.label = K.label(q);
+    const t = { key: base.key, title: K.title ? K.title(q) : base.title, status: base.status }; q.t = t;
     card(t);
-    el('div', 'say', `「이 일 좀 처리해 주세요. NPC · 더미 ${need}명을 쓰러뜨리고 돌아오면 💰 ${reward} 드립니다.」`);
+    el('div', 'say', `「이 일 좀 처리해 주세요. ${K.ask(q)} 💰 ${q.reward} 드립니다.」`);
     const r = btns();
-    btn(r, '수락 (E)', () => { quest.idx += 1; quest.cur = { t, need, got: 0, reward }; log(`📋 퀘스트 수락: ${t.key} · ${need}명 쓰러뜨리기 · 보상 💰 ${reward}`); closeQuest(); refreshBoards(); }, true);
+    btn(r, '수락 (F)', () => { quest.idx += 1; quest.cur = q; log(`📋 퀘스트 수락: ${t.key} · ${q.label} ${q.need} · 보상 💰 ${q.reward}`); closeQuest(); refreshBoards(); }, true);
     btn(r, '다음에 (Esc)', closeQuest, false);
   } else if (quest.cur.got >= quest.cur.need) {
     const q = quest.cur; card(q.t);
     el('div', 'say', `「수고했습니다! 약속한 💰 ${q.reward} 입니다.」`);
-    btn(btns(), '보상 받기 (E)', () => { quest.cur = null; quest.done += 1; addCoins(q.reward, `퀘스트 ${q.t.key} 완료`); reportEvent('quest'); closeQuest(); refreshBoards(); }, true);
+    btn(btns(), '보상 받기 (F)', () => { quest.cur = null; quest.done += 1; addCoins(q.reward, `퀘스트 ${q.t.key} 완료`); reportEvent('quest'); closeQuest(); refreshBoards(); }, true);
   } else {
     const q = quest.cur; card(q.t);
-    el('div', 'say', `「아직 ${q.got} / ${q.need} 명입니다. 다 채우고 돌아오세요.」`);
-    btn(btns(), '확인 (E)', closeQuest, true);
+    el('div', 'say', `「${q.label} — 아직 ${q.got} / ${q.need} 입니다. 다 채우고 돌아오세요.」`);
+    btn(btns(), '확인 (F)', closeQuest, true);
   }
 }
 function questHtml() {
-  const q = quest.cur; if (!q) return '<div style="margin-top:6px;color:#9fd9b0">📋 퀘스트 없음 · 로비의 퀘스트 담당에게 <kbd>E</kbd></div>';
+  const q = quest.cur; if (!q) return '<div style="margin-top:6px;color:#9fd9b0">📋 퀘스트 없음 · 로비의 퀘스트 담당에게 <kbd>F</kbd></div>';
   const d = document.createElement('span'); d.textContent = `${q.t.key} ${q.t.title}`.slice(0, 44); // 글자로만 넣는다
-  return `<div style="margin-top:6px;color:#9fd9b0">📋 ${d.innerHTML}<br>NPC ${q.got} / ${q.need} · 보상 💰 ${q.reward}${q.got >= q.need ? ' · <b>완료! 돌아가서 E</b>' : ''}</div>`;
+  return `<div style="margin-top:6px;color:#9fd9b0">📋 ${d.innerHTML}<br>${q.label} ${q.got} / ${q.need} · 보상 💰 ${q.reward}${q.got >= q.need ? ' · <b>완료! 돌아가서 E</b>' : ''}</div>`;
 }
 // 퀘스트 담당 캐릭터(싸우지 않는다 · 서 있기 동작만)
 async function spawnQuestGiver() {
@@ -1127,7 +1298,7 @@ async function spawnQuestGiver() {
   fixMaterials(obj); obj.animations = []; obj.scale.setScalar(0.01);
   const g = new THREE.Group(); g.add(obj); g.position.copy(QUEST_SPOT); g.rotation.y = Math.PI; scene.add(g);
   const mixer = new THREE.AnimationMixer(obj); mixer.clipAction(await loadRbClip('f', RB_CLIPS.idle)).play();
-  const lb = textSprite('📋 퀘스트 담당 · E', { bg: 'rgba(20,24,34,.88)', fg: '#9fd9b0', w: 380, h: 80, scale: 1.1, font: 38 });
+  const lb = textSprite('📋 퀘스트 담당 · F', { bg: 'rgba(20,24,34,.88)', fg: '#9fd9b0', w: 380, h: 80, scale: 1.1, font: 38 });
   lb.sprite.position.set(0, 2.1, 0); g.add(lb.sprite);
   addCollider(QUEST_SPOT.x, QUEST_SPOT.z, 0.5, 0.5, 1.8);
   quest.mixer = mixer;
@@ -1161,7 +1332,7 @@ function giveCoins() {
     } catch (e) { msg.textContent = '보내지 못했습니다(서버 연결 확인)'; }
   };
 }
-// 🔊 효과음 — 소리 파일 없이 Web Audio 로 그때그때 만든다(잡음 + 낮은 음). M 으로 켜고 끈다
+// 🔊 효과음 — 소리 파일 없이 Web Audio 로 그때그때 만든다(잡음 + 낮은 음). Esc 옵션 창에서 켜고 끈다
 const SFX = { ctx: null, on: true, last: {} };
 function sfx(name) {
   if (!SFX.on) return;
@@ -1228,7 +1399,7 @@ function updateDrops(dt) {
   for (let i = drops.length - 1; i >= 0; i--) {
     const c = drops[i]; c.t += dt; c.m.rotation.z = c.t * 4; c.m.position.y = 0.28 + Math.sin(c.t * 3) * 0.05;
     const near = player && player.ko <= 0 && Math.hypot(player.g.position.x - c.m.position.x, player.g.position.z - c.m.position.z) < 0.9;
-    if (near) { addCoins(c.amount, '주움'); sfx('coin'); }
+    if (near) { addCoins(Math.round(c.amount * (1 + 0.1 * skillLv('loot'))), '주움'); sfx('coin'); }
     if (near || c.t > 40) { scene.remove(c.m); drops.splice(i, 1); }
   }
 }
@@ -1240,7 +1411,9 @@ const COMBOS = { // 스타일마다 키 순서가 겹치지 않는다 · [키 �
 };
 const combo = { seq: '', t: 0, next: null, chain: false, jn: 0 };
 // 공격 중에 누른 키는 기억해 두었다가(선입력) 타격 직후 남은 동작을 끊고 바로 다음 타로 잇는다 → J J 가 잽 · 잽으로 빠르게 나간다
-function comboAttack(key) {
+function comboAttack(key, left) { // key: j = 왼손 · k = 오른손 · l = 발(left 가 참이면 왼발)
+  if (player && inLounge(player.g.position)) { peaceMsg(); return; }
+  if (key === 'l' && left !== undefined) combo.left = !!left;
   const f = player; if (!f) return;
   if (f.atk && !held && !aim.on) { combo.next = key; return; }
   if (busy(f) || f.atkCool > 0 || held || aim.on) { startAttack(f, key === 'j' ? null : key === 'k' ? 'hook' : 'kick'); return; } // 점프 공격 등 원래 처리
@@ -1248,12 +1421,15 @@ function comboAttack(key) {
   combo.chain = combo.seq.length > 0; // 이어 치는 타는 더 빠르게
   combo.seq = (combo.seq + key).slice(-4); combo.t = now;
   combo.jn = key === 'j' ? combo.jn + 1 : 0;
-  let type = key === 'j' ? (combo.jn % 3 === 0 ? 'cross' : 'jab') : key === 'k' ? 'hook' : 'kick'; // J J J = 잽 · 잽 · 스트레이트
+  let type = key === 'j' ? 'jab' : key === 'k' ? (myStyle().throw || combo.seq.endsWith('kk') ? 'hook' : 'cross') : 'kick'; // J = 왼손 잽 · K = 오른손 스트레이트(K K = 훅 · 레슬링은 메치기)
   const list = [...(COMBOS[profile.style] || COMBOS.boxing)].sort((x, y) => y[0].length - x[0].length); // 긴 콤보 먼저
   const hit = list.find((c) => combo.seq.endsWith(c[0]));
   if (hit) { type = hit[1]; combo.seq = ''; combo.jn = 0; }
+  const low = act.crouch && !hit; if (low) { type = key === 'l' ? 'kick' : 'hook'; act.crouch = false; } // 앉아서 공격: 손 = 어퍼컷 · 발 = 하단 쓸기(넘어뜨림)
   startAttack(f, type);
   if (f.atk && hit) { f.atk.mul = hit[2]; f.atk.cname = hit[3]; }
+  if (f.atk && low) { f.atk.mul = 1.25; f.atk.cname = key === 'l' ? '하단 쓸기' : '어퍼컷'; if (key === 'l') f.atk.kind = 'sweep'; }
+  if (f.atk && performance.now() < counterUntil) { f.atk.mul = (f.atk.mul || 1) * PARRY.counter; f.atk.cname = '카운터'; counterUntil = 0; powText(f.g.position.clone().setY(2.0), '카운터!', '#ffe45c'); }
 }
 // 타격이 들어간 직후(동작의 15% 뒤)부터 다음 타로 끊어 잇는다. 무기는 쉬는 시간이 있어 끊어 잇지 못한다
 function updateCombo(f) {
@@ -1265,10 +1441,11 @@ function updateCombo(f) {
 }
 
 // 스타일마다 공격 키가 하는 일
+const COMBO_KEY = { j: 'J', k: 'K', l: 'N/M' }; // 콤보 표기: 발은 U(왼발) · I(오른발) 어느 쪽이든 된다
 const STYLE_KEYS = {
-  boxing: { j: '잽 · 스트레이트 (빠름)', k: '훅 (센 주먹)', l: '발차기 (약함)' },
-  taekwondo: { j: '주먹 (약함)', k: '훅', l: '발차기 (빠름 · 김)' },
-  wrestling: { j: '주먹 (약함)', k: '메치기 (넘어뜨림)', l: '무릎 차기 (약함)' },
+  boxing: { j: '왼손 잽 (빠름)', k: '오른손 스트레이트 · K K = 훅', u: '왼발 차기 (약함)', i: '오른발 차기 (약함)', l: '발차기 (약함)' },
+  taekwondo: { j: '왼손 주먹 (약함)', k: '오른손 주먹 · K K = 훅', u: '왼발 차기 (빠름 · 김)', i: '오른발 차기 (빠름 · 김)', l: '발차기 (빠름 · 김)' },
+  wrestling: { j: '왼손 주먹 (약함)', k: '오른손 메치기 (넘어뜨림)', u: '왼발 무릎 차기 (약함)', i: '오른발 무릎 차기 (약함)', l: '무릎 차기 (약함)' },
 };
 // 🪑 가구 들기 · 던지기(Z) — 중력 · 튕김 · 마찰을 직접 계산한다. 가벼울수록 멀리 날아간다
 // 가구 위치는 각자 화면에서 따로 계산한다(다른 접속자 화면과 맞추지 않음). 던진 가구에 맞은 피해만 상대에게 전달된다
@@ -1279,13 +1456,14 @@ function nearestProp(p) {
   props.forEach((o) => { if (o.state !== 'rest') return; const d = Math.hypot(o.g.position.x - p.x, o.g.position.z - p.z); if (d < bd) { bd = d; best = o; } });
   return best;
 }
+const nearAnyMarker = (p) => tickets.some((t) => t.marker && Math.hypot(p.x - t.marker.x, p.z - t.marker.z) < 0.9);
 function grabOrThrow() {
   const f = player; if (!f || f.ko > 0 || f.down > 0) return;
   if (held) {
     const o = held; held = null; const fw = fwdOf(cam.yaw);
     const at = autoTarget(f, 12, 0.6); if (at) fw.set(at.g.position.x - f.g.position.x, 0, at.g.position.z - f.g.position.z).normalize(); // 앞쪽 12m 안의 상대에게 자동 조준
     o.state = 'fly'; o.hit = false; o.v.set(fw.x, 0, fw.z).multiplyScalar(PROP.speed[o.mass]); sfx('whoosh'); o.v.y = 3.2 + Math.sin(Math.max(0, cam.pitch)) * 5;
-    f.heading = Math.atan2(fw.x, fw.z); playAnim(f, 'hook', { once: true, fade: 0.06, speed: 1.4, force: true });
+    f.heading = Math.atan2(fw.x, fw.z); playAnim(f, f.actions.throw ? 'throw' : 'hook', { once: true, fade: 0.06, speed: 1.7, force: true });
     return;
   }
   if (busy(f) || aim.on) return;
@@ -1293,7 +1471,7 @@ function grabOrThrow() {
   if (o.col) { const i = colliders.indexOf(o.col); if (i >= 0) colliders.splice(i, 1); }
   if (o.child && o.child.state === 'rest' && o.child.g.position.y > 0.5 && Math.hypot(o.child.g.position.x - o.g.position.x, o.child.g.position.z - o.g.position.z) < 0.6) knockProp(o.child, v3(Math.random() - 0.5, 0, Math.random() - 0.5).normalize(), 1.6); // 책상을 들면 위의 모니터가 떨어진다
   o.state = 'held'; held = o; act.cover.on = false; act.crouch = false;
-  log(`🪑 ${o.name} 들었음 · Z 또는 좌클릭으로 던지기`);
+  log(`🪑 ${o.name} 들었음 · E 또는 좌클릭으로 던지기`);
 }
 function restProp(o) {
   o.state = 'rest'; o.v.set(0, 0, 0); o.g.position.y = o.broken ? 0.03 : 0; o.g.rotation.set(o.broken ? Math.PI / 2 : 0, o.broken ? o.g.rotation.y : 0, 0); o.pending = !!o.col; // 부서진 모니터는 바닥에 누운 채로
@@ -1347,12 +1525,11 @@ function updateProps(dt) {
   });
 }
 // ⌨ 조작법 창 — 키보드 그림 위에 키마다 하는 일을 색으로 나눠 보여 준다
-const KEYMAP = [
-  [['1', '주먹', 'etc'], ['2', '', ''], ['3', '망치', 'etc'], ['4', '키보드', 'etc'], ['5', '프라이팬', 'etc'], ['6', '', ''], ['7', '', ''], ['8', '', ''], ['9', '', ''], ['0', '', '']],
-  [['Q', '엄폐물에 붙기', 'def'], ['W', '앞으로', 'move'], ['E', '말 걸기 · 줍기', 'etc'], ['R', '', ''], ['T', '코인 10 보내기', 'etc'], ['Y', '', ''], ['U', '', ''], ['I', '', ''], ['O', '', ''], ['P', '', '']],
-  [['A', '왼쪽', 'move'], ['S', '뒤로', 'move'], ['D', '오른쪽', 'move'], ['F', '', ''], ['G', '가드 (누르고 있기)', 'def'], ['H', '이 조작법 창', 'etc'], ['J', '@j', 'atk'], ['K', '@k', 'atk'], ['L', '@l', 'atk'], ['Enter', '대화', 'etc']],
-  [['Shift', '질주 (누르고 있기)', 'move', 'w2'], ['Z', '가구 들기 · 던지기', 'atk'], ['X', '', ''], ['C', '앉기 · 슬라이딩', 'move'], ['V', '구르기', 'def'], ['B', '상점', 'etc'], ['N', '', ''], ['M', '효과음 켜기 · 끄기', 'etc']],
-  [['Alt', '걷기', 'move', 'w2'], ['Space', '점프 · 공중에서 한 번 더 = 2단 점프', 'move', 'w4'], ['🖱 좌클릭', '주먹 · 든 가구 던지기', 'atk', 'w2'], ['🖱 움직이기', '둘러보기 · 휠 = 거리', 'etc', 'w2']],
+const KEYMAP = [ // 한 키에 한 기능. 손은 J · K, 발은 그 아래 N · M, 피하기는 이동 키 양옆 Q · E
+  [['Q', '왼쪽 피하기', 'def'], ['W', '앞으로', 'move'], ['E', '오른쪽 피하기', 'def'], ['R', '', ''], ['T', '스킬 트리', 'etc'], ['Y', '', ''], ['U', '', ''], ['I', '인벤토리', 'etc'], ['O', '', ''], ['P', '', '']],
+  [['A', '왼쪽', 'move'], ['S', '뒤로', 'move'], ['D', '오른쪽', 'move'], ['F', '말 걸기 · 들기 / 던지기', 'etc'], ['G', '막기 · 맞기 직전 = 패링', 'def'], ['H', '이 조작법 창', 'etc'], ['J', '@j', 'atk'], ['K', '@k', 'atk'], ['L', '', ''], ['Enter', '대화', 'etc']],
+  [['Shift', '질주 (누르고 있기)', 'move', 'w2'], ['Z', '', ''], ['X', '백스텝', 'def'], ['C', '앉기 · 앉아서 공격 = 하단', 'move'], ['V', '구르기', 'def'], ['B', '상점', 'etc'], ['N', '@u', 'atk'], ['M', '@i', 'atk']],
+  [['Space', '점프 · 공중에서 한 번 더 = 2단 점프', 'move', 'w4'], ['🖱 좌클릭', '왼손 (J 와 같음)', 'atk', 'w2'], ['🖱 우클릭', '오른손 (K 와 같음)', 'atk', 'w2'], ['🖱 움직이기', '둘러보기', 'etc', 'w2']],
 ];
 const keysEl = document.getElementById('keys');
 function toggleKeys(on) {
@@ -1361,12 +1538,13 @@ function toggleKeys(on) {
   if (!show) return;
   if (document.pointerLockElement) document.exitPointerLock();
   const st = myStyle(); const sid = STYLES[profile.style] ? profile.style : 'boxing'; const sk = STYLE_KEYS[sid];
-  const comboRow = (id) => `<div style="padding:6px 10px;border-radius:9px;background:${id === sid ? '#4a4330' : '#2c313d'};border:2px solid ${id === sid ? '#ffd34d' : 'transparent'}"><b>${STYLES[id].icon} ${STYLES[id].name}${id === sid ? ' (나)' : ''}</b> · J ${STYLE_KEYS[id].j} · K ${STYLE_KEYS[id].k} · L ${STYLE_KEYS[id].l}<br>` + COMBOS[id].map((c) => `<b style="color:#ff9d2e">${c[0].toUpperCase().split('').join(' → ')}</b> ${c[3]} (피해 ×${c[2]})`).join(' &nbsp;·&nbsp; ') + '</div>';
+  const comboRow = (id) => `<div style="padding:6px 10px;border-radius:9px;background:${id === sid ? '#4a4330' : '#2c313d'};border:2px solid ${id === sid ? '#ffd34d' : 'transparent'}"><b>${STYLES[id].icon} ${STYLES[id].name}${id === sid ? ' (나)' : ''}</b> · J ${STYLE_KEYS[id].j} · K ${STYLE_KEYS[id].k} · N / M ${STYLE_KEYS[id].l}<br>` + COMBOS[id].map((c) => `<b style="color:#ff9d2e">${c[0].split('').map((ch) => COMBO_KEY[ch]).join(' → ')}</b> ${c[3]} (피해 ×${c[2]})`).join(' &nbsp;·&nbsp; ') + '</div>';
   keysEl.innerHTML = `<h3>⌨ 조작법</h3><div class="sub">색이 칠해진 키만 씁니다 · 닫기 <kbd>H</kbd> 또는 <kbd>Esc</kbd> · 내 격투 스타일: ${st.icon} ${st.name} (${st.desc})</div>` +
     '<div class="kb">' + KEYMAP.map((row) => '<div class="row">' + row.map(([k, t, c, w]) => `<div class="key ${c ? `c-${c}` : 'off'} ${w || ''}"><b>${k}</b><span>${t[0] === '@' ? sk[t[1]] : t}</span></div>`).join('') + '</div>').join('') + '</div>' +
+    '<div class="sub" style="margin-top:8px"><kbd>Esc</kbd> 옵션(소리 · 마우스 감도 · 화질) · 그 밖에: <kbd>Shift</kbd>+<kbd>W</kbd> 달리다 <kbd>C</kbd> = 슬라이딩(걸리면 넘어짐) · <kbd>Z</kbd> 엄폐 · <kbd>Alt</kbd> 걷기 · <kbd>Y</kbd> 코인 보내기 · <kbd>R</kbd> 장전 · <kbd>1</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> 무기 · 패링 직후 공격 = 카운터(피해 ×1.6)</div>' +
     '<div class="legend"><span><i style="background:#4dc3ff"></i>이동</span><span><i style="background:#ff6b4a"></i>공격</span><span><i style="background:#5fd38d"></i>방어 · 회피</span><span><i style="background:#ffd34d"></i>그 밖에</span></div>' +
     '<div class="sub" style="margin-top:8px">🥋 스타일별 공격 키 · 콤보 (1.5초 안에 이어 누르기 · 마지막 타가 피니시) — 스타일은 🚻 화장실 거울에서 바꾼다</div><div style="display:flex;flex-direction:column;gap:6px;font-size:12.5px">' + ['boxing', 'taekwondo', 'wrestling'].map(comboRow).join('') + '</div>' +
-    '<div class="tips"><div><b>점프 공격</b> 공중에서 J → 착지할 때 주변 피해</div><div><b>몸통 박치기</b> Shift 질주로 상대에게 부딪히기</div><div><b>가드</b> 앞에서 온 피해 80% 막음 · 파란 스태미나가 바닥나면 풀림</div><div><b>센 공격</b> 훅 · 발차기 · 던진 가구에 맞으면 밀리거나 넘어짐</div><div><b>자동 조준</b> 가까운 상대 쪽으로 몸이 돌고 한 걸음 다가서며 침</div><div><b>모니터 · 의자</b> 주먹 · 발차기로 치면 날아감(모니터는 부서짐)</div><div><b>퀘스트</b> 로비 📋 퀘스트 담당에게 E → NPC 쓰러뜨리고 돌아와 E</div><div><b>코인</b> 쓰러뜨리면 바닥에 떨어짐(NPC 30 · 사람 100) → 밟아서 줍기 · 퀘스트 +100 ~ 160 → B 상점</div></div>';
+    '<div class="tips"><div><b>점프 공격</b> 공중에서 J → 착지할 때 주변 피해</div><div><b>몸통 박치기</b> Shift 질주로 상대에게 부딪히기</div><div><b>가드</b> 앞에서 온 피해 80% 막음 · 파란 스태미나가 바닥나면 풀림</div><div><b>센 공격</b> 훅 · 발차기 · 던진 가구에 맞으면 밀리거나 넘어짐</div><div><b>자동 조준</b> 가까운 상대 쪽으로 몸이 돌고 한 걸음 다가서며 침</div><div><b>모니터 · 의자</b> 주먹 · 발차기로 치면 날아감(모니터는 부서짐)</div><div><b>퀘스트</b> 로비 📋 퀘스트 담당에게 E → NPC 쓰러뜨리고 돌아와 F</div><div><b>코인</b> 쓰러뜨리면 바닥에 떨어짐(NPC 30 · 사람 100) → 밟아서 줍기 · 퀘스트 +100 ~ 160 → B 상점</div></div>';
 }
 document.getElementById('keys-btn').onclick = () => toggleKeys();
 function reportEvent(type, by) {
@@ -1460,7 +1638,7 @@ const flash = (() => {
   return { sp, t: 0 };
 })();
 
-// 권총 — 처음에는 로비 안내 데스크 위에 놓여 있다. 가까이 가서 E 로 집는다
+// 권총 — 처음에는 로비 안내 데스크 위에 놓여 있다. 가까이 가서 F 로 집는다
 const gun = new THREE.Group();
 {
   const slide = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.19), std(0x2a2d33, { roughness: 0.3, metalness: 0.7 }));
@@ -1478,7 +1656,7 @@ const gunState = { held: false, onDesk: true, owned: false };
 function placeGunOnDesk() {
   gun.position.copy(GUN_SPOT);
   gun.rotation.set(0, 0, Math.PI / 2); // 옆으로 눕혀 둔다
-  const glow = textSprite('🔫 권총 · E', { bg: 'rgba(20,24,34,.85)', fg: '#ffd34d', w: 300, h: 80, scale: 0.9, font: 38 });
+  const glow = textSprite('🔫 권총 · F', { bg: 'rgba(20,24,34,.85)', fg: '#ffd34d', w: 300, h: 80, scale: 0.9, font: 38 });
   glow.sprite.position.copy(GUN_SPOT).add(v3(0, 0.45, 0));
   scene.add(glow.sprite);
   gunState.label = glow.sprite;
@@ -1557,7 +1735,7 @@ function refreshBoards() {
   document.getElementById('missions').innerHTML = `<h4>🎯 진행 중 미션 ${doing.length}</h4>` +
     doing.slice(0, 5).map((t) => `<div class="m"><span class="k">${t.key}</span><span>${t.title}</span>
       <span style="margin-left:auto;color:${STATUS[t.status].css}">${STATUS[t.status].label}</span></div>`).join('') +
-    `<div style="margin-top:6px;color:#ffd34d">📌 표시 ${countT('todo')}개 = 해야 할 일 · 들어가서 <kbd>E</kbd></div>` + questHtml();
+    `<div style="margin-top:6px;color:#ffd34d">📌 표시 ${countT('todo')}개 = 해야 할 일 · 들어가서 <kbd>F</kbd></div>` + questHtml();
   updateHud();
 }
 let deployFlash = 0;
@@ -1608,31 +1786,34 @@ addEventListener('keydown', (e) => {
   if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
   keys.add(k);
   if (e.repeat || !player) return;
+  if (k === 'g') guardAt = performance.now(); // 패링 판정용: 막기를 누른 순간
   if (k === 'enter') { e.preventDefault(); if (document.pointerLockElement) document.exitPointerLock(); keys.clear(); document.getElementById('chat-in').focus(); return; }
-  if (act.guard && ['j', 'k', ' ', 'v', 'c', 'q', 'e', 'r', 'f', 'x'].includes(k)) return;
+  if (act.guard && ['j', 'k', 'n', 'm', ' ', 'v', 'c', 'q', 'e', 'r', 'x'].includes(k)) return;
   const wk = Object.keys(WEAPONS).find((w) => WEAPONS[w].key === k);
   if (wk) equip(wk);
   if (k === 'j') comboAttack('j');
   if (k === 'k') comboAttack('k');
   if (k === 'r') startReload();
-  if (k === 'e') interact();
+  if (k === 'f') interact();              // 말 걸기 · 가구 들기 / 던지기 · 커피
   if (k === 'c') { if (!startSlide()) toggleCrouch(); }
-  if (k === 'q') toggleCover();
+  if (k === 'q') startDodge(-1);          // 왼쪽 피하기(위빙)
+  if (k === 'e') startDodge(1);           // 오른쪽 피하기(위빙)
+  if (k === 'x') startDodge(0);           // 백스텝
+  if (k === 'z') toggleCover();           // 엄폐
   if (k === ' ') jumpOrVault();
   if (k === 'v') startRoll();
-  if (k === 'f') toggleAim();
-  if (k === 'x') { if (aim.on) { firing = true; shoot(); } else log('🔫 먼저 F 로 조준하세요'); }
   if (k === 'b') toggleShop();
-  if (k === 't') giveCoins();
-  if (k === 'l') comboAttack('l');
-  if (k === 'z') grabOrThrow();
+  if (k === 'y') giveCoins();
+  if (k === 'n') comboAttack('l', true);  // 왼발
+  if (k === 'm') comboAttack('l', false); // 오른발
+  if (k === 'i') showPnl('inv');          // 인벤토리
+  if (k === 't') showPnl('skill');        // 스킬 트리
   if (k === 'h') toggleKeys();
-  if (k === 'm') toggleSound();
-  if (k === 'escape') { hidePanel(); toggleShop(false); closeQuest(); toggleKeys(false); }
+  if (k === 'escape') { const any = overlayOpen(); const wasOpt = optOpen(); hidePanel(); toggleShop(false); closeQuest(); toggleKeys(false); showPnl(null); if (wasOpt) { if (performance.now() - optAt > 300) toggleOptions(false); } else if (!any && player) toggleOptions(true); }
 });
 // 트랙패드용: F 한 번 누르면 조준이 켜진 채로 있다(우클릭을 누르고 있지 않아도 된다)
 function toggleAim() {
-  if (!gunState.held) { log('🔫 총이 없습니다 · 오른쪽 뒤 무기고 탁자에서 E 로 집기'); return; }
+  if (!gunState.held) { log('🔫 총이 없습니다 · 오른쪽 뒤 무기고 탁자에서 F 로 집기'); return; }
   aim.toggle = !aim.toggle; aim.on = aim.toggle;
   if (aim.on && !locked) { const r = canvas.requestPointerLock && canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); }
 }
@@ -1642,7 +1823,7 @@ const canvas = renderer.domElement;
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('mousedown', (e) => {
   if (!player) return;
-  if (e.button === 2) { if (gunState.held) aim.on = true; else log('🔫 총이 없습니다 · 오른쪽 뒤 무기고 탁자에서 E 로 집기'); return; }
+  if (e.button === 2) { if (gunState.held) aim.on = true; else if (locked && !act.guard && !held) comboAttack('k'); return; } // 우클릭 = 센 공격(K 와 같다)
   if (e.button !== 0) return;
   if (aim.on) { firing = true; shoot(); if (!locked) { const r = canvas.requestPointerLock && canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } return; }
   if (!locked) { const r = canvas.requestPointerLock && canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); return; }
@@ -1651,20 +1832,52 @@ canvas.addEventListener('mousedown', (e) => {
   comboAttack('j');
 });
 addEventListener('mouseup', (e) => { if (e.button === 2 && !aim.toggle) aim.on = false; if (e.button === 0) firing = false; });
+// ⚙ 옵션 — Esc. 값은 이 브라우저에 저장된다
+const OPT_KEY = 'ring.opts.v1';
+const OPT = Object.assign({ sound: true, sens: 1, shake: true, quality: 'mid', simple: true }, (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch (e) { return {}; } })());
+OPT.sens = THREE.MathUtils.clamp(Number(OPT.sens) || 1, 0.4, 2.5);
+SFX.on = !!OPT.sound;
+const optEl = document.getElementById('opt'); let optAt = 0;
+const optOpen = () => optEl.style.display === 'flex';
+const overlayOpen = () => ['create', 'mode', 'qdlg', 'keys', 'shop', 'fb', 'dead', 'opt', 'pnl'].some((id) => { const e = document.getElementById(id); return e && getComputedStyle(e).display !== 'none'; }) || document.activeElement === document.getElementById('chat-in');
+function applyOpt() {
+  SFX.on = !!OPT.sound; document.body.classList.toggle('simple', !!OPT.simple);
+  const pr = Math.min(devicePixelRatio, OPT.quality === 'low' ? 1 : 1.5);
+  renderer.setPixelRatio(pr); if (composer.setPixelRatio) composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight);
+  try { localStorage.setItem(OPT_KEY, JSON.stringify(OPT)); } catch (e) { /* 저장 못 해도 이번 판에는 적용 */ }
+}
+function toggleOptions(on) {
+  const show = on === undefined ? !optOpen() : on;
+  optEl.style.display = show ? 'flex' : 'none';
+  if (!show) return;
+  optAt = performance.now();
+  if (document.pointerLockElement) document.exitPointerLock();
+  const $ = (id) => document.getElementById(id);
+  $('o-sound').checked = OPT.sound; $('o-shake').checked = OPT.shake; $('o-sens').value = OPT.sens; $('o-sens-v').textContent = `×${Number(OPT.sens).toFixed(1)}`; $('o-quality').value = OPT.quality;
+  $('o-sound').onchange = (e) => { OPT.sound = e.target.checked; applyOpt(); };
+  $('o-simple').checked = OPT.simple; $('o-simple').onchange = (e) => { OPT.simple = e.target.checked; applyOpt(); };
+  $('o-shake').onchange = (e) => { OPT.shake = e.target.checked; applyOpt(); };
+  $('o-sens').oninput = (e) => { OPT.sens = Number(e.target.value); $('o-sens-v').textContent = `×${OPT.sens.toFixed(1)}`; applyOpt(); };
+  $('o-quality').onchange = (e) => { OPT.quality = e.target.value; applyOpt(); };
+  $('o-keys').onclick = () => { toggleOptions(false); toggleKeys(true); };
+  $('o-char').onclick = () => { toggleOptions(false); openCreator(true); };
+  $('o-go').onclick = () => { toggleOptions(false); const r = canvas.requestPointerLock && canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); };
+}
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas;
   document.getElementById('lockhint').style.display = locked ? 'none' : 'block';
+  if (!locked && player && !overlayOpen()) toggleOptions(true); // Esc 로 마우스가 풀리면 옵션 창
 });
 document.addEventListener('mousemove', (e) => {
   if (!locked) return;
-  cam.yaw -= e.movementX * 0.0024;
-  cam.pitch = THREE.MathUtils.clamp(cam.pitch - e.movementY * 0.0022, -0.7, 0.45);
+  cam.yaw -= e.movementX * 0.0024 * OPT.sens;
+  cam.pitch = THREE.MathUtils.clamp(cam.pitch - e.movementY * 0.0022 * OPT.sens, -0.7, 0.45);
 });
 addEventListener('wheel', (e) => { cam.dist = THREE.MathUtils.clamp(cam.dist + e.deltaY * 0.002, 1.8, 6); }, { passive: true });
 
 // ═════════ 행동 ═════════
 // 한 번만 도는 동작 중에는 다른 행동을 시작하지 않는다
-const busy = (f) => !!(f.ko > 0 || f.down > 0 || f.atk || f.roll || f.vault || f.slide || f.pick || f.shootT > 0 || f.reloading || f.vy !== 0 || f.landT > 0);
+const busy = (f) => !!(f.ko > 0 || f.down > 0 || f.atk || f.roll || f.dodge || f.vault || f.slide || f.pick || f.shootT > 0 || f.reloading || f.vy !== 0 || f.landT > 0);
 const act = { crouch: false, guard: false, cover: { on: false, c: null, n: v3(1, 0, 0) } };
 // 가드(G 누르고 있기): 앞에서 오는 피해의 80% 를 막는다. 가드 중 · 막을 때마다 스태미나가 줄고, 0 이 되면 가드가 풀려 잠깐 못 쓴다
 const GUARD = { max: 100, drain: 10, regen: 20, block: 0.8, costPerDmg: 1.5, lock: 2.0 };
@@ -1686,8 +1899,10 @@ const nearAmmo = (p) => Math.hypot(p.x - AMMO_SPOT.x, p.z - AMMO_SPOT.z) < 1.1;
 const nearMirror = (p) => Math.hypot(p.x - MIRROR_SPOT.x, p.z - MIRROR_SPOT.z) < 1.3;
 function nearGun(p) { return gunState.onDesk && Math.hypot(p.x - GUN_SPOT.x, p.z - GUN_SPOT.z) < 1.25; }
 function interact() {
+  if (held) { grabOrThrow(); return; } // 든 가구 던지기
   const f = player;
   const p = f.g.position;
+  if (nearSpot(p)) { startEmote(nearSpot(p)); return; } // 휴게실 커피 · 흡연
   if (nearGun(p) && !busy(f)) {
     act.crouch = false; act.cover.on = false;
     f.heading = Math.atan2(GUN_SPOT.x - p.x, GUN_SPOT.z - p.z);
@@ -1710,6 +1925,7 @@ function interact() {
   }
   if (nearQuest(p)) { questTalk(); return; }
   if (nearMirror(p)) { openCreator(true); return; }
+  if (nearestProp(p) && !nearAnyMarker(p)) { grabOrThrow(); return; } // 가까운 가구 들기
   const t = tickets.find((tk) => tk.marker && Math.hypot(p.x - tk.marker.x, p.z - tk.marker.z) < 1.2);
   if (!t) return;
   t.status = 'doing';
@@ -1722,8 +1938,8 @@ function interact() {
 function autoTarget(f, range, minDot) {
   const fw = fwdOf(cam.yaw); let best = null; let bd = range;
   const see = (o) => { const dx = o.g.position.x - f.g.position.x; const dz = o.g.position.z - f.g.position.z; const d = Math.hypot(dx, dz); if (d < 0.05 || d > bd || (dx * fw.x + dz * fw.z) / d < minDot) return; bd = d; best = o; };
-  fighters.forEach((o) => { if (o !== f && o.ko <= 0) see(o); });
-  MP.others.forEach((o) => { if (o.g && !o.s.ko) see(o); });
+  fighters.forEach((o) => { if (o !== f && o.ko <= 0 && !ally(f, o)) see(o); });
+  MP.others.forEach((o) => { if (o.g && !o.s.ko && !ally(f, o)) see(o); });
   return best;
 }
 function startAttack(f, type) {
@@ -1735,6 +1951,7 @@ function startAttack(f, type) {
   }
   if (busy(f) || (f.isPlayer && aim.on)) return;
   if (type === 'kick' && !f.actions.kick) return;
+  if (!f.isPlayer && f.target === player && player && player.ko <= 0) powText(f.g.position.clone().setY(2.05), '❗', '#ff5a5a'); // 나를 때리려는 신호 — 이때 G 를 누르면 패링
   if (f.isPlayer && (f.atkCool > 0 || held)) return; // 무기를 휘두른 뒤 쉬는 시간
   if (!type) { f.side = -(f.side || -1); type = f.side > 0 ? 'cross' : 'jab'; }
   if (!f.isPlayer && type === 'hook' && f.actions.kick && rand() < 0.35) type = 'kick'; // NPC · 더미도 가끔 찬다
@@ -1757,16 +1974,25 @@ function startAttack(f, type) {
   const wp = f.isPlayer && !kick ? WEAPONS[inv.equip] : null;
   const st = f.isPlayer ? myStyle() : null;
   const sw = (wp && wp.spd ? wp.spd : 1) * (st ? (kick ? st.kspd : st.pspd) : 1) * (f.isPlayer && combo.chain ? 1.3 : 1);
-  playAnim(f, type, { once: true, fade: 0.1, speed: 1.15 * sw, force: true });
+  playAnim(f, kick && f.isPlayer && combo.left && f.actions.kickL ? 'kickL' : type, { once: true, fade: 0.1, speed: 1.15 * sw, force: true }); // U = 왼발 동작
   const cd = kick ? 0.35 : (wp && wp.cd) || 0; // 발차기 · 무기는 휘두른 뒤 쉬는 시간이 있다
   if (f.isPlayer && cd) f.atkCool = f.actions[type].getClip().duration / (1.15 * sw) + cd;
 }
 // 센 공격 반응 — 넉백: 뒤로 밀림 · 다운: 뒤로 나자빠졌다가 일어남(쓰러짐 K.O. 와 다르다 · 체력은 그대로)
-const HEAVY = { kinds: ['hook', 'slam', 'tackle', 'kick', 'throw', 'prop'], push: { hook: 1.1, slam: 1.6, tackle: 1.4, kick: 1.8, throw: 0.5, prop: 1.5 }, kickDownAt: 20, downAt: 30, downSec: 2.6, pushSec: 0.28 };
+const HEAVY = { kinds: ['hook', 'slam', 'tackle', 'kick', 'throw', 'prop', 'slide', 'sweep'], push: { slide: 1.2, sweep: 0.8, hook: 1.1, slam: 1.6, tackle: 1.4, kick: 1.8, throw: 0.5, prop: 1.5 }, kickDownAt: 20, downAt: 30, downSec: 2.6, pushSec: 0.28 };
 function damage(target, amount, dir, attacker, kind = '') {
   if (target.ko > 0) return;
+  if (attacker && ally(attacker, target)) return; // 팀전: 같은 팀은 맞지 않는다
+  if (inLounge(target.g.position) || (attacker && inLounge(attacker.g.position))) return; // 휴게실: 평화 구역
+  if (target.isPlayer && target.iframe > 0) { powText(target.g.position.clone().setY(1.9), '회피!', '#7fd0ff'); return; } // 피하는 중에는 맞지 않는다
   let guarded = false;
   if (target.isPlayer && act.guard && dir.dot(fwdOf(target.heading)) < 0.3) { // 앞에서 온 공격만 막는다
+    if (performance.now() - guardAt < PARRY.win + 50 * skillLv('parry')) { // 패링: 막기를 누른 직후에 맞으면 피해 없이 튕겨 낸다
+      counterUntil = performance.now() + PARRY.counterMs; sfx('guard'); FXS.stop = Math.max(FXS.stop, 0.08);
+      powText(target.g.position.clone().setY(1.95), '패링!', '#ffe45c'); log('🛡 패링 성공 · 1.5초 안에 공격하면 카운터(피해 ×1.6)');
+      if (attacker && !attacker.isPlayer) { attacker.atk = null; attacker.hitT = 0.9; attacker.atkCool = 1.6; playAnim(attacker, 'hit', { once: true, fade: 0.08, force: true }); }
+      return;
+    }
     const blocked = amount * GUARD.block;
     amount -= blocked; guarded = true;
     sta.v -= blocked * GUARD.costPerDmg;
@@ -1780,20 +2006,23 @@ function damage(target, amount, dir, attacker, kind = '') {
   }
   if (target.isPlayer) amount *= myStyle().def; // 스타일별 받는 피해 배수(지금은 모두 1)
   target.hp -= amount;
+  if (kind === 'prop' && attacker && attacker.isPlayer) questCount('prop');
   impact(target, amount, kind, attacker);
   tryMove(target.g, target.g.position.x + dir.x * 0.2, target.g.position.z + dir.z * 0.2, 0.3);
   const hp = target.g.position.clone(); hp.y = 1.55;
-  burst(hp, 0xffffff, 6, 2, 0.8);
+  burst(hp, orgOf(target).blood, 12, 2.8, 0.95); // 맞은 사람 소속 색 피
   powText(hp.add(v3(0, 0.2, 0)), pick(POW));
   if (!target.isPlayer && attacker) { target.target = attacker; if (target.def.npc) target.aggro = NPC.aggroSec; }
   if (target.hp <= 0) {
     target.hp = 0;
     target.ko = target.isPlayer ? 9999 : RESPAWN_SEC; target.koTotal = RESPAWN_SEC; target.atk = null; // 나는 「다시 시작」을 누를 때까지 · NPC 는 3초 뒤
+    if (target.isPlayer) loseCoins();
+    { const kt = attacker ? teamOf(attacker) : target.isPlayer && target.lastHitBy ? teamOf(MP.others.get(target.lastHitBy)) : ''; if (kt && kt !== teamOf(target)) { MODE.score[kt] += 1; updateScore(); } } // 팀 점수
     if (target.isPlayer) showDead();
     playAnim(target, 'death', { once: true, fade: 0.1, force: true });
     if (target.isPlayer) { stat.deaths += 1; toggleShop(false); reportEvent('death', target.lastHitBy); target.lastHitBy = ''; }
-    if (attacker && attacker.isPlayer && target.def.npc && quest.cur && quest.cur.got < quest.cur.need) { quest.cur.got += 1; if (quest.cur.got >= quest.cur.need) log(`📋 ${quest.cur.t.key} 조건 달성 · 퀘스트 담당에게 돌아가 E`); }
-    if (attacker && attacker.isPlayer && target.def.npc) { stat.npc += 1; dropCoins(target.g.position, REWARD.npc); reportEvent('npc'); }
+    if (attacker && attacker.isPlayer && target.def.npc) { questCount('ko'); questCount('target', target.def.role); if (target.def.flee) questCount('flee'); }
+    if (attacker && attacker.isPlayer && target.def.npc) { stat.npc += 1; dropCoins(target.g.position, target.def.flee ? FLEE.reward : REWARD.npc); reportEvent('npc'); }
     if (attacker) {
       attacker.koCount += 1;
       if (attacker.isPlayer) myKO += 1;
@@ -1802,7 +2031,7 @@ function damage(target, amount, dir, attacker, kind = '') {
     refreshBoards();
   } else if (HEAVY.kinds.includes(kind) && !guarded) {
     // 가드로 막지 못한 센 공격: 뒤로 밀리고, 피해가 크면(또는 점프 공격 · 발차기) 나자빠진다
-    const down = amount >= HEAVY.downAt || kind === 'slam' || kind === 'throw' || kind === 'prop' || (kind === 'kick' && amount >= HEAVY.kickDownAt);
+    const down = amount >= HEAVY.downAt || kind === 'slam' || kind === 'throw' || kind === 'prop' || kind === 'slide' || kind === 'sweep' || (kind === 'kick' && amount >= HEAVY.kickDownAt);
     target.atk = null;
     target.kb = { dir: dir.clone().setY(0).normalize(), t: HEAVY.pushSec, v: (HEAVY.push[kind] * (down ? 1.4 : 1)) / HEAVY.pushSec };
     if (down) {
@@ -1819,16 +2048,152 @@ function damage(target, amount, dir, attacker, kind = '') {
   }
   fighterLabel(target);
 }
+// 🐛 버그 — 버그 방에 모여 있는 벌레. 약하고 느리며, 가까이 가면 문다. 잡으면 코인을 떨군다(각자 화면에서 따로 돈다)
+const BUG = { n: 7, hp: 24, bite: 4, biteCd: 1.6, speed: 1.7, see: 6, reward: 8, respawn: 10, x0: -35.2, x1: -27.8, z0: -13, z1: 13 };
+const bugs = [];
+function bugPoint() { return v3(BUG.x0 + Math.random() * (BUG.x1 - BUG.x0), 0, BUG.z0 + Math.random() * (BUG.z1 - BUG.z0)); }
+function spawnBugs() {
+  if (MODE.mode === 'team') return; // 버그는 개인전에만 나온다
+  const body = new THREE.MeshStandardMaterial({ color: 0x4caf50, roughness: 0.5, emissive: 0x1d5c22, emissiveIntensity: 0.5 }); const dark = new THREE.MeshStandardMaterial({ color: 0x1c2a1c, roughness: 0.7 }); const eye = new THREE.MeshBasicMaterial({ color: 0xff3b3b });
+  for (let i = 0; i < BUG.n; i++) {
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), body); b.scale.set(0.9, 0.6, 1.3); b.position.y = 0.28; b.castShadow = true; g.add(b);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8), dark); h.position.set(0, 0.3, 0.42); g.add(h);
+    [-1, 1].forEach((sd) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), eye); e.position.set(sd * 0.08, 0.36, 0.55); g.add(e);
+      [-0.22, 0, 0.22].forEach((z) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.04), dark); l.position.set(sd * 0.36, 0.14, z); l.rotation.z = sd * -0.5; g.add(l); }); });
+    g.position.copy(bugPoint()); scene.add(g);
+    bugs.push({ g, hp: BUG.hp, dead: 0, to: bugPoint(), cd: Math.random() * 2, ph: Math.random() * 6 });
+  }
+}
+function hitBugs(f, A, fw) {
+  bugs.forEach((bg) => {
+    if (bg.dead > 0) return;
+    const dx = bg.g.position.x - f.g.position.x; const dz = bg.g.position.z - f.g.position.z; const d = Math.hypot(dx, dz);
+    if (d > A.reach + 0.35 || (d > 0.3 && (dx * fw.x + dz * fw.z) / d < 0.3)) return;
+    bg.hp -= A.dmg; const hp = bg.g.position.clone(); hp.y = 0.6;
+    burst(hp, 0x7dff6b, 6, 2, 0.8); powText(hp.clone().add(v3(0, 0.3, 0)), `-${A.dmg}`, '#a6ff8a'); sfx('hit');
+    bg.g.position.x = THREE.MathUtils.clamp(bg.g.position.x + fw.x * 0.5, BUG.x0, BUG.x1); bg.g.position.z = THREE.MathUtils.clamp(bg.g.position.z + fw.z * 0.5, BUG.z0, BUG.z1);
+    if (bg.hp <= 0) { bg.dead = BUG.respawn; bg.g.visible = false; stat.bugs = (stat.bugs || 0) + 1; dropCoins(bg.g.position, BUG.reward); sfx('thud'); log(`🐛 버그 잡음 (${stat.bugs}마리째) · 코인이 떨어졌습니다`); questCount('bug'); }
+  });
+}
+function updateBugs(dt) {
+  if (!player) return;
+  const pp = player.g.position; const inRoom = pp.x < -ROOM.x && player.ko <= 0;
+  bugs.forEach((bg) => {
+    if (bg.dead > 0) { bg.dead -= dt; if (bg.dead <= 0) { bg.hp = BUG.hp; bg.g.position.copy(bugPoint()); bg.g.visible = true; } return; }
+    bg.cd -= dt; bg.ph += dt * 9;
+    const dp = Math.hypot(pp.x - bg.g.position.x, pp.z - bg.g.position.z);
+    const chase = inRoom && dp < BUG.see;
+    const tx = chase ? pp.x : bg.to.x; const tz = chase ? pp.z : bg.to.z;
+    const dx = tx - bg.g.position.x; const dz = tz - bg.g.position.z; const d = Math.hypot(dx, dz);
+    if (!chase && d < 0.3) bg.to = bugPoint();
+    if (d > (chase ? 0.75 : 0.3)) {
+      const sp = (chase ? BUG.speed : BUG.speed * 0.5) * dt;
+      bg.g.position.x = THREE.MathUtils.clamp(bg.g.position.x + (dx / d) * sp, BUG.x0, BUG.x1); bg.g.position.z = THREE.MathUtils.clamp(bg.g.position.z + (dz / d) * sp, BUG.z0, BUG.z1);
+      bg.g.rotation.y = Math.atan2(dx, dz); bg.g.position.y = Math.abs(Math.sin(bg.ph)) * 0.04;
+    }
+    if (chase && dp < 0.95 && bg.cd <= 0) { bg.cd = BUG.biteCd; damage(player, BUG.bite, v3(pp.x - bg.g.position.x, 0, pp.z - bg.g.position.z).normalize(), null, 'bug'); }
+  });
+}
+// 🌀 피하기(Q · E 위빙 / X 백스텝) · 🛡 패링(맞기 직전 G) · ⚡ 카운터(패링 직후 공격)
+const DODGE = { dur: 0.36, side: 1.0, back: 1.3, iframe: 0.3, cd: 0.6 }; let dodgeCd = 0;
+const PARRY = { win: 260, counterMs: 1500, counter: 1.6 }; let guardAt = -9999; let counterUntil = 0;
+const SLIDE_HIT = { dmg: 14, r: 1.0 };
+function startDodge(side) { // -1 왼쪽 · 1 오른쪽 · 0 뒤
+  const f = player; if (!f || busy(f) || emote || dodgeCd > 0 || act.guard) return;
+  const dir = side === 0 ? fwdOf(f.heading).multiplyScalar(-1) : rightOf(f.heading).multiplyScalar(side);
+  act.crouch = false; act.cover.on = false;
+  const an = side < 0 ? 'weaveL' : side > 0 ? 'weaveR' : 'backstep'; if (f.actions[an]) playAnim(f, an, { once: true, fade: 0.05, force: true, speed: f.actions[an].getClip().duration / DODGE.dur });
+  f.dodge = { t: 0, dir, side, dist: side === 0 ? DODGE.back : DODGE.side }; f.iframe = DODGE.iframe + 0.06 * skillLv('dodge'); dodgeCd = DODGE.cd; sfx('whoosh');
+}
+const ctrEl = document.createElement('div'); ctrEl.style.cssText = 'position:fixed;left:50%;bottom:150px;transform:translateX(-50%);display:none;z-index:6;pointer-events:none;text-align:center;font-weight:900;font-size:22px;color:#ffe45c;text-shadow:0 2px 8px #000';
+ctrEl.innerHTML = '⚡ 카운터! 지금 공격<div style="width:220px;height:8px;border-radius:4px;background:rgba(0,0,0,.55);margin-top:5px;overflow:hidden"><div id="ctr-bar" style="height:100%;background:#ffe45c"></div></div>'; document.body.appendChild(ctrEl);
+function updateDodge(dt) {
+  dodgeCd = Math.max(0, dodgeCd - dt);
+  const left = counterUntil - performance.now(); ctrEl.style.display = left > 0 ? 'block' : 'none'; if (left > 0) document.getElementById('ctr-bar').style.width = `${(left / PARRY.counterMs) * 100}%`;
+  const f = player; if (!f) return;
+  f.iframe = Math.max(0, (f.iframe || 0) - dt);
+  const d = f.dodge; if (!d) return;
+  d.t += dt; const k = Math.min(1, d.t / DODGE.dur); const sp = (d.dist / DODGE.dur) * (k < 0.7 ? 1.3 : 0.3); // 처음에 빠르게 빠지고 끝에서 멈춘다
+  tryMove(f.g, f.g.position.x + d.dir.x * sp * dt, f.g.position.z + d.dir.z * sp * dt, 0.28);
+  if (k >= 1 || f.ko > 0) f.dodge = null; // 몸 전체를 기울이던 방식은 뺐다 — 허리만 숙이는 동작(weaveL · weaveR · backstep)을 쓴다
+}
+// 🌳 스킬 트리(T) — 코인으로 배운다. 이 브라우저에 저장된다
+const SKILLS = { punch: { name: '👊 주먹 단련', desc: '손 공격 피해 +8%' }, kick: { name: '🦵 발차기 단련', desc: '발 공격 피해 +8%' }, hp: { name: '❤️ 체력 단련', desc: '최대 체력 +10' },
+  dodge: { name: '🌀 몸놀림', desc: '피하기 무적 시간 +0.06초' }, parry: { name: '🛡 반사 신경', desc: '패링 판정 +0.05초' }, loot: { name: '💰 수금', desc: '주운 코인 +10%' } };
+const SKILL_COST = [60, 120, 200]; const SKILL_KEY = 'ring.skills.v1';
+const skill = (() => { try { return JSON.parse(localStorage.getItem(SKILL_KEY)) || {}; } catch (e) { return {}; } })();
+const skillLv = (id) => Math.min(SKILL_COST.length, Math.max(0, Math.floor(Number(skill[id]) || 0)));
+function learnSkill(id) {
+  const lv = skillLv(id); if (lv >= SKILL_COST.length || coins < SKILL_COST[lv]) return false;
+  addCoins(-SKILL_COST[lv]); skill[id] = lv + 1; try { localStorage.setItem(SKILL_KEY, JSON.stringify(skill)); } catch (e) { /* 저장 못 해도 이번 판에는 적용 */ }
+  if (id === 'hp' && player) { player.maxHp += 10; player.hp += 10; fighterLabel(player); }
+  log(`🌳 ${SKILLS[id].name} ${lv + 1}단계 배움`); sfx('coin'); return true;
+}
+// 🎒 인벤토리(I) · 🌳 스킬 트리(T) 창
+const pnl = document.createElement('div'); pnl.id = 'pnl'; let pnlKind = null;
+pnl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:none;z-index:18;width:440px;max-width:92vw;background:#232733;color:#fff;border-radius:18px;padding:22px 26px;box-shadow:0 10px 40px rgba(0,0,0,.55);font-size:15px';
+document.body.appendChild(pnl);
+function showPnl(kind) {
+  if (!kind || kind === pnlKind) { pnl.style.display = 'none'; pnlKind = null; return; }
+  if (!player) return;
+  pnlKind = kind; pnl.style.display = 'block'; if (document.pointerLockElement) document.exitPointerLock(); renderPnl();
+}
+function renderPnl() {
+  const btnCss = 'padding:8px 12px;border:0;border-radius:10px;font:inherit;cursor:pointer;color:#fff;';
+  if (pnlKind === 'inv') {
+    const ws = Object.entries(WEAPONS).filter(([id]) => inv.owned.has(id) || (id === 'gun' && gunState.owned));
+    pnl.innerHTML = `<h2 style="margin:0 0 12px;color:#ffd34d;font-size:22px">🎒 인벤토리 <span style="font-size:13px;color:#aab3c5">닫기 I · Esc</span></h2>` +
+      `<div style="padding:6px 0">💰 코인 <b>${coins}</b> · 🛡 방어구 <b>${Math.round(inv.armor)}</b> · ❤️ 체력 <b>${Math.ceil(player.hp)} / ${player.maxHp}</b></div>` +
+      `<div style="padding:6px 0">소속 <b>${orgOf(player).name}</b> · 스타일 <b>${myStyle().icon} ${myStyle().name}</b></div>` +
+      `<div style="padding:8px 0 4px;color:#aab3c5">가진 무기 (눌러서 들기)</div><div style="display:flex;flex-wrap:wrap;gap:8px">` +
+      ws.map(([id, w]) => `<button data-w="${id}" style="${btnCss}background:${inv.equip === id ? '#c98a16' : '#3b4152'}">${w.icon} ${w.name}${inv.equip === id ? ' ✔' : ''}</button>`).join('') + '</div>' +
+      `<div style="padding:10px 0 0;color:#aab3c5">무기 · 방어구 · 회복약은 B 상점에서 삽니다</div>`;
+    pnl.querySelectorAll('[data-w]').forEach((b) => { b.onclick = () => { equip(b.dataset.w); renderPnl(); }; });
+  } else {
+    pnl.innerHTML = `<h2 style="margin:0 0 4px;color:#ffd34d;font-size:22px">🌳 스킬 트리 <span style="font-size:13px;color:#aab3c5">닫기 T · Esc</span></h2><div style="color:#aab3c5;margin-bottom:10px">가진 코인 💰 <b style="color:#fff">${coins}</b> · 단계마다 ${SKILL_COST.join(' → ')}</div>` +
+      Object.entries(SKILLS).map(([id, sk]) => { const lv = skillLv(id); const max = lv >= SKILL_COST.length; const can = !max && coins >= SKILL_COST[lv];
+        return `<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #343a4c"><div style="flex:1"><b>${sk.name}</b> <span style="color:#ffd34d">${'●'.repeat(lv)}${'○'.repeat(SKILL_COST.length - lv)}</span><div style="font-size:13px;color:#aab3c5">${sk.desc} (단계마다)</div></div>` +
+          `<button data-s="${id}" ${can ? '' : 'disabled'} style="${btnCss}background:${can ? '#2f8f5b' : '#3b4152'};opacity:${can ? 1 : 0.55}">${max ? '끝까지 배움' : `배우기 💰 ${SKILL_COST[lv]}`}</button></div>`; }).join('');
+    pnl.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { learnSkill(b.dataset.s); renderPnl(); }; });
+  }
+}
+// ☕ 🚬 휴게실 행동 — 자리 앞에서 F. 동작이 끝나야 효과가 들어가고, 움직이거나 맞으면 끊긴다
+const EMOTE = { coffee: { icon: '☕', name: '커피', dur: 3.0, cd: 20, heal: 35 }, smoke: { icon: '🚬', name: '담배', dur: 3.6, cd: 8, hpCost: 3 } };
+let emote = null; const emoteCd = { coffee: 0, smoke: 0 };
+const nearSpot = (p) => (p.x < ROOM.x ? null : Math.hypot(p.x - SPOT.coffee.x, p.z - SPOT.coffee.z) < 1.5 ? 'coffee' : Math.hypot(p.x - SPOT.smoke.x, p.z - SPOT.smoke.z) < 1.5 ? 'smoke' : null);
+function startEmote(kind) {
+  const E = EMOTE[kind]; const f = player;
+  if (emote || busy(f) || f.ko > 0) return;
+  if (emoteCd[kind] > 0) { log(`${E.icon} 방금 ${kind === 'coffee' ? '마셨습니다' : '피웠습니다'} · ${Math.ceil(emoteCd[kind])}초 뒤에 다시`); return; }
+  emote = { kind, t: E.dur, puff: 0, hp: f.hp }; f.emote = true;
+  f.heading = Math.atan2(SPOT[kind].x + 0.6 - f.g.position.x, SPOT[kind].z - f.g.position.z);
+  playAnim(f, f.actions.consume ? 'consume' : 'idle', { once: true, fade: 0.15, force: true, speed: kind === 'smoke' ? 0.7 : 0.9 });
+  showBubble(f, kind === 'coffee' ? '☕ 후루룩' : '🚬 후우…');
+}
+function updateEmote(dt) {
+  emoteCd.coffee = Math.max(0, emoteCd.coffee - dt); emoteCd.smoke = Math.max(0, emoteCd.smoke - dt);
+  if (!emote) return;
+  const f = player; const E = EMOTE[emote.kind];
+  if (f.speed > 0.1 || f.ko > 0 || f.hp < emote.hp || f.atk) { emote = null; f.emote = false; log(`${E.icon} ${E.name} 중단`); return; }
+  emote.t -= dt; emote.puff -= dt;
+  if (emote.kind === 'smoke' && emote.puff <= 0) { emote.puff = 0.5; const hp = f.g.position.clone(); hp.y = 1.6; burst(hp, 0xb8bec8, 3, 0.6, 1.4); }
+  if (emote.t > 0) return;
+  if (emote.kind === 'coffee') { const before = f.hp; f.hp = Math.min(f.maxHp, f.hp + E.heal); fighterLabel(f); sfx('coin'); log(`☕ 커피 한 잔 · 체력 +${Math.round(f.hp - before)}`); questCount('coffee'); }
+  else { sta.v = GUARD.max; sta.lock = 0; f.hp = Math.max(1, f.hp - E.hpCost); fighterLabel(f); log(`🚬 한 대 · 기력이 가득 찼습니다 (체력 -${E.hpCost})`); }
+  emoteCd[emote.kind] = E.cd; emote = null; f.emote = false;
+}
 function meleeOf(f) {
   const A = ATK[f.atk.type];
   if (!f.isPlayer) return A;
   const st = myStyle(); const kick = f.atk.type === 'kick';
   const w = kick ? WEAPONS.fist : WEAPONS[inv.equip]; // 발차기에는 무기 배수가 붙지 않는다
-  return { ...A, dmg: Math.round(A.dmg * (w.mul || 1) * (kick ? st.kick : st.punch) * (f.atk.mul || 1)), reach: A.reach + (w.reach || 0) + (kick ? st.reach : 0) };
+  return { ...A, dmg: Math.round(A.dmg * (w.mul || 1) * (kick ? st.kick : st.punch) * (f.atk.mul || 1) * (1 + 0.08 * skillLv(kick ? 'kick' : 'punch'))), reach: A.reach + (w.reach || 0) + (kick ? st.reach : 0) };
 }
 function resolveMelee(f) {
   const A = meleeOf(f);
   const fw = fwdOf(f.heading);
+  if (f.isPlayer) hitBugs(f, A, fw);
   let best = null; let bestD = Infinity;
   fighters.forEach((o) => {
     if (o === f || o.ko > 0) return;
@@ -1845,7 +2210,7 @@ function resolveMelee(f) {
     if (d > A.reach || d < 0.05 || _p1.normalize().dot(fw) < 0.45) return;
     if (d < bestD) { rbest = o; best = null; bestD = d; }
   });
-  const kind = f.isPlayer && f.atk.type === 'hook' && myStyle().throw ? 'throw' : f.atk.type; // 레슬링 훅 = 메치기
+  const kind = f.atk.kind || (f.isPlayer && f.atk.type === 'hook' && myStyle().throw ? 'throw' : f.atk.type); // 레슬링 훅 = 메치기
   if (f.isPlayer && !best && !rbest) { // 사람이 없으면 앞의 가벼운 가구(모니터 · 의자)를 친다
     const o = props.find((q) => q.mass === 1 && q.state === 'rest' && (() => { _p1.set(q.g.position.x - f.g.position.x, 0, q.g.position.z - f.g.position.z); const d = _p1.length(); return d < A.reach + 0.25 && d > 0.05 && _p1.normalize().dot(fw) > 0.3; })());
     if (o) { knockProp(o, fw, f.atk.type === 'jab' ? 4 : f.atk.type === 'cross' ? 5.5 : 8); FXS.shake = Math.max(FXS.shake, 0.05); }
@@ -1857,7 +2222,7 @@ function resolveMelee(f) {
 function startReload() {
   const f = player;
   if (!gunState.held || f.reloading || ammo === GUN.mag || f.ko > 0) return;
-  if (reserve <= 0) { log('📦 예비 탄이 없습니다 · 무기고 탄약 상자에서 E'); return; }
+  if (reserve <= 0) { log('📦 예비 탄이 없습니다 · 무기고 탄약 상자에서 F'); return; }
   f.reloading = true;
   document.getElementById('reload').textContent = '장전 중…';
   playAnim(f, 'pReload', { once: true, fade: 0.15, force: true });
@@ -1990,7 +2355,7 @@ function toggleCover() {
   act.cover.n.copy(n);
   snapToCover();
   f.heading = Math.atan2(-n.x, -n.z);
-  log(gunState.held ? '🧱 엄폐 · 우클릭으로 일어나 쏘기 · A/D 옆으로 · Q 해제' : '🧱 엄폐 · A/D 옆으로 · Q 해제');
+  log(gunState.held ? '🧱 엄폐 · 우클릭으로 일어나 쏘기 · A/D 옆으로 · Z 해제' : '🧱 엄폐 · A/D 옆으로 · Z 해제');
 }
 function toggleCrouch() {
   if (busy(player)) return;
@@ -2015,20 +2380,45 @@ function startRoll() {
 
 // ═════════ 직원 인공지능 (?all=1 일 때만) — 링 안의 아무나와 싸운다 ═════════
 function pickTarget(f) {
-  const cands = fighters.filter((o) => o !== f && o.ko <= 0 && inRing(o.g.position));
+  const cands = fighters.filter((o) => o !== f && o.ko <= 0 && inRing(o.g.position) && !ally(f, o));
   if (!cands.length) { f.target = null; return; }
   cands.sort((a, b) => (a.g.position.distanceTo(f.g.position) + rand() * 3) - (b.g.position.distanceTo(f.g.position) + rand() * 3));
   f.target = cands[0];
   f.retarget = 3 + rand() * 4;
 }
+const NPC_AI = { see: 10, fight: 0.55, cool: [2.2, 1.8] }; // 보는 거리(m) · 싸움을 거는 확률 · 공격 사이 쉬는 시간(최소, 추가 랜덤)
+const FLEE = { see: 7, speed: 4.3, reward: 80 }; // 달아나기 시작하는 거리(m) · 달리는 속도 · 잡으면 떨구는 코인
+function updateFlee(f, dt) {
+  f.target = null; f.aggro = 0;
+  if (f.atk || f.hitT > 0) { f.speed = 0; f.gait = null; return; }
+  let th = null; let bd = FLEE.see;
+  fighters.forEach((o) => { if (o === f || o.ko > 0) return; const d = o.g.position.distanceTo(f.g.position); if (d < bd) { bd = d; th = o; } });
+  const lx = ROOM.x - 1.2; const lz = HZ - 1.2; const pos = f.g.position; let gait = 'walk';
+  if (th) { // 가장 가까운 사람 반대쪽으로 달린다. 벽에 몰리면 벽을 따라 옆으로 샌다
+    _p1.subVectors(pos, th.g.position); _p1.y = 0; if (_p1.lengthSq() < 0.01) _p1.set(1, 0, 0); _p1.normalize();
+    if (Math.abs(pos.x + _p1.x * 1.5) > lx) { _p1.x = -Math.sign(pos.x) * 0.3; _p1.z = Math.sign(_p1.z || (pos.z > 0 ? -1 : 1)); }
+    if (Math.abs(pos.z + _p1.z * 1.5) > lz) { _p1.z = -Math.sign(pos.z) * 0.3; _p1.x = Math.sign(_p1.x || (pos.x > 0 ? -1 : 1)); }
+    _p1.normalize(); gait = 'sprint'; f.wander = null;
+  } else {
+    f.wanderT = (f.wanderT || 0) - dt;
+    if (!f.wander || pos.distanceTo(f.wander) < 0.4 || f.wanderT <= 0) { f.wander = npcPoint(); f.wanderT = 8; }
+    _p1.subVectors(f.wander, pos); _p1.y = 0; _p1.normalize();
+  }
+  const speed = gait === 'sprint' ? FLEE.speed : f.actions.walk.getClip().userData.speed || 1.2;
+  tryMove(f.g, THREE.MathUtils.clamp(pos.x + _p1.x * speed * dt, -lx, lx), THREE.MathUtils.clamp(pos.z + _p1.z * speed * dt, -lz, lz), 0.25);
+  f.gait = gait; f.speed = speed; f.heading = angleLerp(f.heading, Math.atan2(_p1.x, _p1.z), Math.min(1, dt * 8));
+}
 function updateNpc(f, dt) {
   f.retarget -= dt;
+  if (f.def.flee) { updateFlee(f, dt); return; }
   if (f.def.npc) {
     // NPC · 더미: 살아 있는 아무나(다른 NPC · 더미 · 유저) 중에서 랜덤으로 고르고, 몇 초마다 다시 고른다. 맞으면 때린 상대에게 반격(damage 에서 target 을 바꾼다)
     f.aggro = Math.max(0, (f.aggro || 0) - dt);
-    if (!f.target || f.target.ko > 0 || (f.retarget <= 0 && f.aggro <= 0)) {
-      const cands = fighters.filter((o) => o !== f && o.ko <= 0);
-      f.target = cands.length ? cands[Math.floor(rand() * cands.length)] : null;
+    // 공격성을 낮췄다: 사무실 밖(버그 방 · 휴게실)으로 나간 상대는 놓아주고, 10m 안의 상대만 노리며, 고를 때 45% 는 그냥 돌아다닌다
+    if (f.target && (f.target.ko > 0 || ally(f, f.target) || !inOffice(f.target.g.position))) { f.target = null; f.aggro = 0; f.retarget = 1 + rand() * 2; }
+    if (!(f.retarget > 0) && f.aggro <= 0) {
+      const cands = fighters.filter((o) => o !== f && o.ko <= 0 && !ally(f, o) && inOffice(o.g.position) && o.g.position.distanceTo(f.g.position) < NPC_AI.see);
+      f.target = cands.length && rand() < NPC_AI.fight ? cands[Math.floor(rand() * cands.length)] : null;
       f.retarget = 5 + rand() * 6;
     }
     f.wanderT = (f.wanderT || 0) - dt;
@@ -2046,11 +2436,11 @@ function updateNpc(f, dt) {
       f.gait = d > 2.6 ? 'jog' : 'walk';
       speed = f.actions[f.gait].getClip().userData.speed || (d > 2.6 ? 3 : 1.3);
       _p1.normalize();
-      const lx = f.def.npc ? HX - 0.6 : RING - 0.5; const lz = f.def.npc ? HZ - 0.6 : RING - 0.5;
+      const lx = f.def.npc ? ROOM.x - 0.7 : RING - 0.5; const lz = f.def.npc ? HZ - 0.6 : RING - 0.5;
       tryMove(f.g, THREE.MathUtils.clamp(f.g.position.x + _p1.x * speed * dt, -lx, lx), THREE.MathUtils.clamp(f.g.position.z + _p1.z * speed * dt, -lz, lz), 0.25);
     } else if (f.atkCool <= 0) {
       startAttack(f, rand() < 0.75 ? null : 'hook');
-      f.atkCool = f.def.npc ? 1.3 + rand() * 1.2 : 0.6 + rand() * 0.9; // NPC 는 느리게 때린다
+      f.atkCool = f.def.npc ? NPC_AI.cool[0] + rand() * NPC_AI.cool[1] : 0.6 + rand() * 0.9; // NPC 는 느리게 때린다
     }
   } else {
     if (!f.wander || f.g.position.distanceTo(f.wander) < 0.4) f.wander = f.def.npc ? npcPoint() : ringPoint();
@@ -2133,6 +2523,12 @@ function updatePlayer(dt) {
     if (p >= 1) { gp.copy(v.to); f.vault = null; f.landT = 0.3; playAnim(f, 'jumpLand', { once: true, fade: 0.08, speed: 1.4, force: true }); }
   } else if (f.slide) {
     const sl = f.slide;
+    if (f.isPlayer && !sl.hitDone) { // 슬라이딩에 걸린 상대는 넘어진다(한 번에 한 명)
+      const near = (o) => Math.hypot(o.g.position.x - f.g.position.x, o.g.position.z - f.g.position.z) < SLIDE_HIT.r;
+      const lo = fighters.find((o) => o !== f && o.ko <= 0 && !(o.down > 0) && near(o));
+      if (lo) { sl.hitDone = true; damage(lo, SLIDE_HIT.dmg, sl.dir.clone(), f, 'slide'); }
+      else MP.others.forEach((o) => { if (sl.hitDone || !o.g || o.s.ko || !near(o)) return; sl.hitDone = true; hitRemote(o, SLIDE_HIT.dmg, sl.dir, 'slide', 1.2); });
+    }
     if (!window.__holdPose) sl.t += dt;
     const sp = THREE.MathUtils.lerp(6.5, 1.2, Math.min(1, sl.t / sl.dur));
     tryMove(f.g, gp.x + sl.dir.x * sp * dt, gp.z + sl.dir.z * sp * dt, 0.28);
@@ -2225,10 +2621,10 @@ function updatePlayer(dt) {
 function chooseAnim(f) {
   if (f.ko > 0 || f.down > 0) return;
   if (f.once && !onceDone(f)) return;
-  if (f.atk || f.pick || f.roll) return;
-  if (f.vault) { playAnim(f, 'jumpAir', { fade: 0.1 }); return; }
+  if (f.atk || f.pick || f.roll || f.emote || f.dodge) return;
+  if (f.vault) { playAnim(f, f.actions.climb ? 'climb' : 'jumpAir', { fade: 0.1 }); return; } // 장애물 넘기 = 기어오르는 동작
   if (f.slide) return;
-  if (f.vy !== 0) { playAnim(f, 'jumpAir', { fade: 0.12 }); return; }
+  if (f.vy !== 0) { playAnim(f, f.dj && f.actions.flip ? 'flip' : 'jumpAir', { fade: 0.12 }); return; } // 2단 점프 = 닌자 점프 자세
   if (f.isPlayer && act.guard) { playAnim(f, 'guard', { once: true, fade: 0.12 }); return; }
   const crouching = f.isPlayer && (act.crouch || (act.cover.on && !aim.on));
   // 재생 속도 = 실제 이동 속도 ÷ 동작 원래 속도 (돌면서 늦춰진 만큼만 느려진다)
@@ -2239,6 +2635,7 @@ function chooseAnim(f) {
     playAnim(f, nm, { fade: 0.15 });
     return;
   }
+  if (f.isPlayer && held && f.actions.carry) { if (f.speed > 0.1) moveClip('carry', Math.min(f.speed, 1.6)); else playAnim(f, 'carry', { speed: 0, fade: 0.2 }); return; } // 가구를 들면 두 팔로 든 자세
   if (crouching) { if (f.speed > 0.1) moveClip('crouchWalk', f.speed); else playAnim(f, 'crouch', { fade: 0.25 }); return; }
   if (f.speed > 0.1 && f.gait) moveClip(f.gait === 'back' ? 'walk' : f.gait, f.speed);
   else if (f.speed > 0.1) moveClip(f.speed > 4 ? 'sprint' : f.speed > 2 ? 'jog' : 'walk', f.speed);
@@ -2257,7 +2654,7 @@ function updateCamera(dt) {
   want.z = THREE.MathUtils.clamp(want.z, -HZ + 0.25, HZ - 0.25);
   want.y = THREE.MathUtils.clamp(want.y, 0.4, H - 0.25);
   camera.position.lerp(want, 1 - Math.exp(-12 * dt));
-  if (FXS.shake > 0.002) { camera.position.x += (Math.random() - 0.5) * FXS.shake; camera.position.y += (Math.random() - 0.5) * FXS.shake; FXS.shake *= Math.exp(-9 * dt); } else FXS.shake = 0;
+  if (FXS.shake > 0.002 && OPT.shake) { camera.position.x += (Math.random() - 0.5) * FXS.shake; camera.position.y += (Math.random() - 0.5) * FXS.shake; FXS.shake *= Math.exp(-9 * dt); } else FXS.shake = 0;
   camera.lookAt(pivot.clone().addScaledVector(look, 4));
   aim.dir.copy(look);
   camera.fov = THREE.MathUtils.lerp(camera.fov, aiming ? 48 : 62, 1 - Math.exp(-10 * dt));
@@ -2301,7 +2698,7 @@ function drawMinimap(t) {
   fighters.forEach((f) => {
     if (f.isPlayer) return;
     const [x, z] = w2m(f.g.position.x, f.g.position.z);
-    mm.beginPath(); mm.arc(x, z, 2.6, 0, Math.PI * 2); mm.fillStyle = f.ko > 0 ? '#777' : TEAM_COLOR[f.def.team]; mm.fill();
+    mm.beginPath(); if (f.def.npc) mm.rect(x - 2.4, z - 2.4, 4.8, 4.8); else mm.arc(x, z, 2.8, 0, Math.PI * 2); mm.fillStyle = f.ko > 0 ? '#777' : (SIDE[teamOf(f)] || {}).color || TEAM_COLOR[f.def.team]; mm.fill();
   });
   if (player) {
     const [cx, cz] = w2m(player.g.position.x, player.g.position.z);
@@ -2352,11 +2749,13 @@ async function spawnRemote(id, s) {
     log(`👋 ${o.s.nick} 님이 들어왔습니다`);
   } catch (e) { console.warn('같이 하기: 캐릭터 불러오기 실패', e); }
 }
-const HIT_NAME = { throw: '메치기', prop: '던진 가구', kick: '발차기', jab: '잽', cross: '스트레이트', hook: '훅', gun: '권총', slam: '점프 공격', tackle: '몸통 박치기' };
+const HIT_NAME = { slide: '슬라이딩', sweep: '하단 쓸기', bug: '버그', throw: '메치기', prop: '던진 가구', kick: '발차기', jab: '잽', cross: '스트레이트', hook: '훅', gun: '권총', slam: '점프 공격', tackle: '몸통 박치기' };
 // 접속한 사람을 때렸다 → 내 화면에 바로 표시하고, 서버를 거쳐 그 사람 화면에서 피해가 들어간다
 function hitRemote(o, dmg, dir, kind, kb = 0) {
+  if (ally(player, o)) return; // 팀전: 같은 팀 접속자는 때리지 않는다
+  if (inLounge(player.g.position) || inLounge(o.g.position)) return; // 휴게실: 평화 구역
   const hp = o.g.position.clone(); hp.y = 1.55;
-  burst(hp, 0xffffff, 6, 2, 0.8);
+  burst(hp, orgOf(o).blood, 12, 2.8, 0.95);
   powText(hp.add(v3(0, 0.2, 0)), `-${dmg}`, kind === 'hook' || kind === 'slam' ? '#ff6b4a' : '#ffd34d');
   impact(o, dmg, kind, player);
   fetch('mp/hit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: MP.id, to: o.id, dmg, dx: dir.x, dz: dir.z, kb, kind }) }).catch(() => {});
@@ -2364,6 +2763,8 @@ function hitRemote(o, dmg, dir, kind, kb = 0) {
 function onHit(h) {
   if (!player || player.ko > 0) return;
   const who = MP.others.get(h.from);
+  if (who && ally(who, player)) return;
+  if (inLounge(player.g.position)) return; // 휴게실: 평화 구역
   const name = who ? who.s.nick : '누군가';
   const dir = v3(h.dx, 0, h.dz);
   const before = player.hp;
@@ -2432,18 +2833,20 @@ function startMultiplayer() {
       const o = MP.others.get(s.id);
       if (!o) spawnRemote(s.id, s);
       else {
-        if (o.s.nick !== s.nick && o.label) { o.def.role = s.nick; fighterLabel(o); }
+        if ((o.s.nick !== s.nick || (o.s.team || '') !== (s.team || '')) && o.label) { o.def.role = s.nick; o.s = s; fighterLabel(o); }
         if (o.label && o.ko !== (s.ko ? 1 : 0)) { o.ko = s.ko ? 1 : 0; fighterLabel(o); }
         o.s = s;
       }
     });
     [...MP.others.keys()].forEach((id) => { if (!seen.has(id)) removeRemote(id); });
     (data.hits || []).forEach((h) => { if (h.to === MP.id) onHit(h); });
+    if (MODE.mode === 'team') updateScore(); // 팀 인원 표시 갱신
     (data.chats || []).forEach(onChat);
     if (data.stats) MP.stats = data.stats;
     (data.gives || []).forEach((gv) => { if (gv.to === MP.id) addCoins(gv.amount, `${(MP.others.get(gv.from) || { s: { nick: '누군가' } }).s.nick} 님이 보냄`); });
     (data.kills || []).forEach((k) => {
       const victim = k.victim === MP.id ? PLAYER_DEF.role : (MP.others.get(k.victim) || { s: { nick: '누군가' } }).s.nick;
+      { const kt = k.by === MP.id ? myTeam() : teamOf(MP.others.get(k.by)); if (kt && k.victim !== MP.id) { MODE.score[kt] += 1; updateScore(); } } // 접속자끼리 쓰러뜨린 팀 점수(내가 쓰러진 것은 damage 에서 센다)
       if (k.by === MP.id) { myKO += 1; const vo = MP.others.get(k.victim); log(`🥊 ${victim} 님 쓰러뜨림`); dropCoins(vo && vo.g ? vo.g.position : player.g.position, REWARD.player); }
       else if (k.victim !== MP.id) { const by = (MP.others.get(k.by) || { s: { nick: '누군가' } }).s.nick; log(`🥊 ${by} → ${victim} K.O.!`); }
     });
@@ -2453,8 +2856,11 @@ function startMultiplayer() {
 const onlineEl = document.getElementById('online');
 function updateOnlinePanel() {
   const conn = MP.es && MP.es.readyState === 1;
-  const names = [`${PLAYER_DEF.role} (나)`, ...[...MP.others.values()].filter((o) => o.g).map((o) => (o.s.ko ? `${o.s.nick} 💫` : o.s.nick))];
-  const lan = MP.info && MP.info.urls && MP.info.urls.length ? MP.info.urls[0] : location.origin + '/';
+  const ic = (t) => (SIDE[t] ? SIDE[t].icon + ' ' : '');
+  const names = [`${ic(myTeam())}${PLAYER_DEF.role} (나)`, ...[...MP.others.values()].filter((o) => o.g).map((o) => ic(o.s.team) + (o.s.ko ? `${o.s.nick} 💫` : o.s.nick))].map((n) => n.replace('‹', ' · ').replace('›', ''));
+  // 남에게 알려 줄 주소: 이 PC 에서 localhost 로 열었을 때만 서버가 알려 준 사내망 주소를 쓰고, 그 밖에는 지금 브라우저 주소를 그대로 쓴다(외부 호스팅에서는 서버 내부 주소가 쓸모없다)
+  const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  const lan = isLocal && MP.info && MP.info.urls && MP.info.urls.length ? MP.info.urls[0] : location.origin + '/';
   onlineEl.innerHTML = '';
   const row = (txt, cls) => { const d = document.createElement('div'); d.textContent = txt; if (cls) d.className = cls; onlineEl.appendChild(d); };
   row(conn ? `🟢 같이 하기 연결됨 · ${names.length}명` : MP.es ? '🟡 연결 중…' : '🔴 혼자 하기(같이 하기 서버 없음)', 'h');
@@ -2464,7 +2870,7 @@ function updateOnlinePanel() {
 function updateMultiplayer(dt) {
   if (!player) return;
   [player, ...MP.others.values()].forEach((h) => { if (h.bubble) { h.bubbleT -= dt; h.bubble.material.opacity = Math.min(1, h.bubbleT); if (h.bubbleT <= 0) { h.g.remove(h.bubble); h.bubble.material.map.dispose(); h.bubble.material.dispose(); h.bubble = null; } } });
-  updateProps(dt); updateRings(dt); updateDrops(dt); updateDead();
+  updateProps(dt); updateRings(dt); updateDrops(dt); updateDead(); updateBugs(dt); updateEmote(dt); updateDodge(dt);
   if (quest.mixer) quest.mixer.update(dt);
   if (questOpen() && !nearQuest(player.g.position)) closeQuest();
   MP.panelT = (MP.panelT || 0) - dt;
@@ -2495,7 +2901,7 @@ function updateMultiplayer(dt) {
     const p = player.g.position; const a = player.actions[player.cur];
     fetch('mp/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
       id: MP.id, nick: PLAYER_DEF.role, file: PLAYER_DEF.file, x: p.x, y: p.y, z: p.z, h: player.heading,
-      anim: player.cur || 'idle', ts: a ? a.timeScale : 1, once: !!player.once, aseq: MP.aseq, hp: player.hp, ko: player.ko > 0, wpn: inv.equip, armor: inv.armor,
+      anim: player.cur || 'idle', ts: a ? a.timeScale : 1, once: !!player.once, aseq: MP.aseq, hp: player.hp, ko: player.ko > 0, wpn: inv.equip, armor: inv.armor, team: myTeam(), org: ORGS[profile.org] ? profile.org : 'none',
     }) }).catch(() => {});
   }
   MP.others.forEach((o) => {
@@ -2532,7 +2938,7 @@ function updateFighter(f, dt) {
   }
   if (f.ko > 0) {
     f.ko -= dt;
-    if (f.ko < 1.6 && f.cur === 'death') playAnim(f, 'getUp', { once: true, fade: 0.2, force: true });
+    // 쓰러진 뒤에는 일어나지 않는다 — 누운 채로 사라졌다가 다른 곳에서 나타난다
     if (f.ko <= 0) {
       f.ko = 0; f.down = 0; f.kb = null; f.hp = f.maxHp; f.target = null; f.aggro = 0;
       if (f.def.npc) { f.g.position.copy(npcPoint()); f.wander = null; } // NPC 는 다른 곳에서 다시 나타난다
@@ -2575,19 +2981,20 @@ function animate() {
     const coverNear = !act.cover.on && findCover(p);
     const vNear = !busy(player) && vaultTarget(player);
     const itN = nearItem(p);
-    promptEl.innerHTML = nearGun(p) && !player.pick ? '<kbd>E</kbd> 권총 집기'
-      : itN ? (itN.kind === 'armor' ? `<kbd>E</kbd> 방어구 입기 (지금 ${Math.round(inv.armor)})` : `<kbd>E</kbd> ${WEAPONS[itN.kind].icon} ${WEAPONS[itN.kind].name} 집기`)
-      : nearAmmo(p) ? `<kbd>E</kbd> 탄약 채우기 (예비 ${reserve} → ${GUN.reserveMax})`
-      : nearQuest(p) ? (quest.cur ? (quest.cur.got >= quest.cur.need ? '<kbd>E</kbd> 퀘스트 보상 받기' : `<kbd>E</kbd> 퀘스트 진행 ${quest.cur.got} / ${quest.cur.need}`) : '<kbd>E</kbd> 퀘스트 받기')
-      : nearestRemote(p, GIVE.range) ? `<kbd>T</kbd> ${nearestRemote(p, GIVE.range).s.nick} 님에게 💰 ${GIVE.amount} 보내기`
-      : held ? `<kbd>Z</kbd> / 좌클릭 ${held.name} 던지기`
-      : nearMirror(p) ? '<kbd>E</kbd> 옷 · 닉네임 바꾸기'
-      : nearestProp(p) ? `<kbd>Z</kbd> ${nearestProp(p).name} 들기`
-      : near ? `<kbd>E</kbd> 미션 시작 · ${near.key} ${near.title}`
+    promptEl.innerHTML = nearGun(p) && !player.pick ? '<kbd>F</kbd> 권총 집기'
+      : itN ? (itN.kind === 'armor' ? `<kbd>F</kbd> 방어구 입기 (지금 ${Math.round(inv.armor)})` : `<kbd>F</kbd> ${WEAPONS[itN.kind].icon} ${WEAPONS[itN.kind].name} 집기`)
+      : nearAmmo(p) ? `<kbd>F</kbd> 탄약 채우기 (예비 ${reserve} → ${GUN.reserveMax})`
+      : nearQuest(p) ? (quest.cur ? (quest.cur.got >= quest.cur.need ? '<kbd>F</kbd> 퀘스트 보상 받기' : `<kbd>F</kbd> 퀘스트 진행 ${quest.cur.got} / ${quest.cur.need}`) : '<kbd>F</kbd> 퀘스트 받기')
+      : nearestRemote(p, GIVE.range) ? `<kbd>Y</kbd> ${nearestRemote(p, GIVE.range).s.nick} 님에게 💰 ${GIVE.amount} 보내기`
+      : nearSpot(p) ? `<kbd>F</kbd> ${EMOTE[nearSpot(p)].icon} ${nearSpot(p) === 'coffee' ? '커피 마시기 (체력 +35)' : '담배 피우기 (기력 가득)'}`
+      : held ? `<kbd>F</kbd> / 좌클릭 ${held.name} 던지기`
+      : nearMirror(p) ? '<kbd>F</kbd> 옷 · 닉네임 바꾸기'
+      : nearestProp(p) ? `<kbd>F</kbd> ${nearestProp(p).name} 들기`
+      : near ? `<kbd>F</kbd> 미션 시작 · ${near.key} ${near.title}`
       : (gunState.held && ammo === 0 && !player.reloading ? '<kbd>R</kbd> 장전'
-      : act.cover.on ? `🧱 엄폐 중 · ${gunState.held ? '<b>우클릭</b> 일어나 쏘기 · ' : ''}<kbd>A</kbd>/<kbd>D</kbd> 옆으로 · <kbd>Q</kbd> 해제`
-      : vNear ? `<kbd>Space</kbd> ${vNear.type === 'over' ? '뛰어넘기' : '올라서기'}${coverNear ? ' · <kbd>Q</kbd> 엄폐' : ''}`
-      : coverNear ? '<kbd>Q</kbd> 엄폐' : '');
+      : act.cover.on ? `🧱 엄폐 중 · ${gunState.held ? '<b>우클릭</b> 일어나 쏘기 · ' : ''}<kbd>A</kbd>/<kbd>D</kbd> 옆으로 · <kbd>Z</kbd> 해제`
+      : vNear ? `<kbd>Space</kbd> ${vNear.type === 'over' ? '뛰어넘기' : '올라서기'}${coverNear ? ' · <kbd>Z</kbd> 엄폐' : ''}`
+      : coverNear ? '<kbd>Z</kbd> 엄폐' : '');
     promptEl.style.display = promptEl.innerHTML ? 'block' : 'none';
   }
   healPacks.forEach((h) => {
@@ -2669,18 +3076,13 @@ async function loadAll() {
     step(`걷기 · 뛰기 동작 (${sx === 'm' ? '남' : '여'})`);
   }));
   Object.assign(LIB, { src, srcClips, rbClips });
-  try {
-    const kk = await new GLTFLoader().loadAsync('assets/anims/KayKit_Rig_Medium_CombatMelee.glb');
-    LIB.kk = { scene: kk.scene, mixer: new THREE.AnimationMixer(kk.scene), tpose: kk.animations.find((c) => c.name === 'T-Pose'), cfg: KK_CFG };
-    LIB.kkClip = kk.animations.find((c) => c.name === 'Melee_Unarmed_Attack_Kick');
-    if (!LIB.kk.tpose || !LIB.kkClip) LIB.kk = null;
-  } catch (e) { console.warn('발차기 동작 불러오기 실패', e); }
   await creatorDone; // 캐릭터 만들기에서 「입장」을 누를 때까지 기다린다
+  spawnBugs();
   PLAYER_DEF.file = profile.file; PLAYER_DEF.role = displayName(profile.dept, profile.nick || '나', profile.title, profile.rank);
-  document.getElementById('me-name').textContent = PLAYER_DEF.role;
+  document.getElementById('me-name').textContent = PLAYER_DEF.role.replace('‹', ' · ').replace('›', '');
   const sexes2 = [...new Set(ROSTER.map((d) => (/Female/.test(d.file) ? 'f' : 'm')))];
   await Promise.all(sexes2.filter((sx) => !rbClips[sx]).map(async (sx) => { rbClips[sx] = {}; await Promise.all(Object.entries(RB_CLIPS).map(async ([k, n]) => { rbClips[sx][k] = await loadRbClip(sx, n); })); }));
-  const results = await Promise.all(ROSTER.map(async (def) => {
+  const results = await Promise.all(ROSTER.filter((d) => !d.off).map(async (def) => {
     const obj = await new FBXLoader(managerFor(`assets/avatars/${def.file}`)).loadAsync(`assets/avatars/${def.file}/${def.file}.fbx`);
     step(`사람 ${def.role}`);
     return { def, obj };
@@ -2711,7 +3113,7 @@ async function loadAll() {
       heading: 0, hp: 100, maxHp: 100, ko: 0, koCount: 0, target: null, retarget: 0, atk: null, atkCool: rand(), hitT: 0, fight: false, speed: 0, isPlayer: !!def.player, side: 1 };
     if (f.isPlayer) {
       moveRegen(); g.position.set(REGEN.x, 0, REGEN.z); f.heading = Math.PI; cam.yaw = Math.PI; player = f;
-      f.maxHp = myStyle().hp || 100; f.hp = f.maxHp; // 레슬링은 체력 130
+      f.maxHp = (myStyle().hp || 100) + 10 * skillLv('hp'); f.hp = f.maxHp; // 레슬링은 체력 130
       ['walk', 'walkFast', 'jog', 'sprint'].forEach((k) => { if (clips[k].userData.speed > 0.2) MOVE[k] = clips[k].userData.speed; });
       if (clips.crouchWalk.userData.speed > 0.2) MOVE.crouch = clips.crouchWalk.userData.speed;
     }
@@ -2759,12 +3161,45 @@ async function previewModel(file) {
 }
 const pvClock = new THREE.Clock();
 (function pvLoop() { if (creatorOpen()) { const d = pvClock.getDelta(); if (pv.mixer) pv.mixer.update(d); pv.r.render(pv.sc, pv.cm); } else pvClock.getDelta(); requestAnimationFrame(pvLoop); })();
+function openMode() { // 1단계: 개인전 / 팀전 → 2단계(팀전): 레드 / 블루 — 팀마다 정원 15명, 참여 인원을 2초마다 서버에서 받아 보여 준다
+  const el = document.getElementById('mode'); el.style.display = 'flex';
+  const row = el.querySelector('.mrow'); const h = el.querySelector('h2'); const sub = el.querySelector('.msub'); let timer = 0;
+  const done = () => {
+    clearInterval(timer); profile.mode = MODE.mode; profile.side = MODE.side;
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (e) { /* 저장 못 해도 이번 판은 진행 */ }
+    applyMode(); el.style.display = 'none'; document.getElementById('loading').style.display = 'flex'; creatorResolve();
+  };
+  const step2 = () => {
+    h.textContent = '🚩 어느 팀으로 들어갈까요?'; sub.textContent = `팀마다 정원 ${TEAM_MAX}명 · 같은 팀끼리는 맞지 않습니다`;
+    let counts = { red: 0, blue: 0 };
+    const draw = () => {
+      row.innerHTML = ['red', 'blue'].map((sd) => { const n = counts[sd] || 0; const full = n >= TEAM_MAX;
+        return `<button data-side="${sd}" ${full ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}><span class="mi">${SIDE[sd].icon}</span><b>${SIDE[sd].name} 팀</b><i>${n} / ${TEAM_MAX}명 참여 중${full ? ' · 정원이 찼습니다' : ''}</i><span style="width:100%;height:8px;border-radius:4px;background:#1b1e27;overflow:hidden"><span style="display:block;height:100%;width:${Math.min(100, (n / TEAM_MAX) * 100)}%;background:${SIDE[sd].color}"></span></span></button>`; }).join('') +
+        '<button data-back="1" style="width:110px"><span class="mi">↩</span><b>뒤로</b><i>방식 다시 고르기</i></button>';
+      row.querySelectorAll('button').forEach((b) => { b.onclick = () => {
+        if (b.dataset.back) { step1(); return; }
+        if ((counts[b.dataset.side] || 0) >= TEAM_MAX) return;
+        MODE.mode = 'team'; MODE.side = b.dataset.side; done();
+      }; });
+    };
+    const load = () => fetch('mp/info').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.teams) { counts = j.teams; draw(); } }).catch(() => {});
+    draw(); load(); clearInterval(timer); timer = setInterval(load, 2000);
+  };
+  const step1 = () => {
+    clearInterval(timer); h.textContent = '⚔️ 어떻게 싸울까요?'; sub.textContent = '옷 바꾸는 거울에서 「적용」을 누르면 다시 고를 수 있습니다';
+    row.innerHTML = '<button data-m="solo"><span class="mi">⚔️</span><b>개인전</b><i>모두가 서로 적 · NPC · 버그 방 · 임무 있음</i></button>' +
+      `<button data-m="team"><span class="mi">🚩</span><b>팀전</b><i>레드 대 블루 · 팀마다 ${TEAM_MAX}명 · 유저끼리만 싸움</i></button>`;
+    row.querySelector('[data-m="solo"]').onclick = () => { MODE.mode = 'solo'; done(); };
+    row.querySelector('[data-m="team"]').onclick = step2;
+  };
+  step1();
+}
 function openCreator(inGame) {
   createEl.style.display = 'flex';
   if (document.pointerLockElement) document.exitPointerLock();
   document.getElementById('create-title').textContent = inGame ? '🪞 옷 · 닉네임 바꾸기' : '🧑 캐릭터 만들기';
   document.getElementById('create-go').textContent = inGame ? '적용 (다시 불러오기)' : '입장';
-  const dept = document.getElementById('dept'); dept.value = profile.dept || '';
+  const dept = document.getElementById('org'); dept.innerHTML = Object.entries(ORGS).map(([id, o]) => `<option value="${id}">${o.name}</option>`).join(''); dept.value = ORGS[profile.org] ? profile.org : 'none';
   const nick = document.getElementById('nick'); nick.value = profile.nick === '나' && !inGame ? '' : profile.nick;
   let sel = profile.file;
   const grid = document.getElementById('outfits');
@@ -2778,7 +3213,7 @@ function openCreator(inGame) {
   const ptitle = document.getElementById('ptitle'); ptitle.value = profile.title || '';
   let selStyle = STYLES[profile.style] ? profile.style : 'boxing';
   const sgrid = document.getElementById('styles'); sgrid.innerHTML = '';
-  const showStyle = () => { document.getElementById('style-desc').textContent = `${STYLES[selStyle].desc} · 콤보: ${COMBOS[selStyle].map((c) => `${c[0].toUpperCase()} = ${c[3]}`).join(' , ')}`; };
+  const showStyle = () => { document.getElementById('style-desc').textContent = `${STYLES[selStyle].desc} · 콤보: ${COMBOS[selStyle].map((c) => `${c[0].split('').map((ch) => COMBO_KEY[ch]).join(' ')} = ${c[3]}`).join(' , ')}`; };
   Object.entries(STYLES).forEach(([id, st]) => {
     const b = document.createElement('button'); b.textContent = `${st.icon} ${st.name}`; b.className = id === selStyle ? 'on' : '';
     b.onclick = () => { selStyle = id; [...sgrid.children].forEach((c) => c.classList.remove('on')); b.classList.add('on'); showStyle(); };
@@ -2788,12 +3223,11 @@ function openCreator(inGame) {
   previewModel(sel);
   document.getElementById('create-go').onclick = () => {
     profile.style = selStyle; profile.rank = rank.value.trim().slice(0, 6); profile.title = ptitle.value.trim().slice(0, 8);
-    profile.file = sel; profile.nick = nick.value.trim().slice(0, 12) || '나'; profile.dept = dept.value.trim().slice(0, 12);
+    profile.file = sel; profile.nick = nick.value.trim().slice(0, 12) || '나'; profile.org = dept.value; profile.dept = profile.org === 'none' ? '' : ORGS[profile.org].name;
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (e) { /* 저장 못 해도 이번 판은 진행 */ }
     if (inGame) { location.reload(); return; }
     createEl.style.display = 'none';
-    document.getElementById('loading').style.display = 'flex';
-    creatorResolve();
+    openMode(); // 캐릭터를 만든 뒤 개인전 / 팀전을 고른다
   };
   if (inGame) {
     const close = document.createElement('button'); close.textContent = '취소'; close.className = 'go'; close.style.background = '#556';
@@ -2818,7 +3252,8 @@ else { document.getElementById('loading').style.display = 'none'; openCreator(fa
   startMultiplayer();
   window.__ready = true;
 })();
-window.__debug = { sfx, SFX, knockProp, autoTarget, drops, dropCoins, comboAttack, combo, COMBOS, respawnNow, get deadAt() { return deadAt; }, props, grabOrThrow, get held() { return held; }, STYLES, FXS, toggleKeys, LIB, moveRegen, quest, questTalk, QUEST_SPOT, giveCoins, get coins() { return coins; }, addCoins, buy, SHOP, stat, toggleShop, refreshBoards, sta, GUARD, damage, say, inv, equip, nearItem, ITEM_SPOTS, heldMeshes, myVest, MP, profile, healPacks, REGEN, get reserve() { return reserve; }, nearAmmo, nearMirror, openCreator, MOVE, camera, get player() { return player; }, fighters, tickets, aim, cam, keys, act, colliders, gunState, GUN_TILT, GUN_SPOT, findCover, toggleCover, toggleCrouch, startRoll, groundAt, vaultTarget, jumpOrVault, startSlide, interact, startAttack, startReload, shoot, playAnim, busy };
+applyOpt(); // 저장된 옵션(화질 · 소리) 적용
+window.__debug = { startDodge, DODGE, PARRY, SKILLS, skill, skillLv, learnSkill, showPnl, get pnlKind() { return pnlKind; }, get counterUntil() { return counterUntil; }, set guardAt(v) { guardAt = v; }, displayName, loseCoins, DEATH_TAX, OPT, toggleOptions, optOpen, overlayOpen, inLounge, ORGS, orgOf, FLEE, QUEST_KINDS, questCount, bugs, BUG, hitBugs, startEmote, nearSpot, SPOT, ROOM, NPC_AI, inOffice, get emote() { return emote; }, emoteCd, MODE, teamOf, ally, applyMode, openMode, updateNpc, sfx, SFX, knockProp, autoTarget, drops, dropCoins, comboAttack, combo, COMBOS, respawnNow, get deadAt() { return deadAt; }, props, grabOrThrow, get held() { return held; }, STYLES, FXS, toggleKeys, LIB, moveRegen, quest, questTalk, QUEST_SPOT, giveCoins, get coins() { return coins; }, addCoins, buy, SHOP, stat, toggleShop, refreshBoards, sta, GUARD, damage, say, inv, equip, nearItem, ITEM_SPOTS, heldMeshes, myVest, MP, profile, healPacks, REGEN, get reserve() { return reserve; }, nearAmmo, nearMirror, openCreator, MOVE, camera, get player() { return player; }, fighters, tickets, aim, cam, keys, act, colliders, gunState, GUN_TILT, GUN_SPOT, findCover, toggleCover, toggleCrouch, startRoll, groundAt, vaultTarget, jumpOrVault, startSlide, interact, startAttack, startReload, shoot, playAnim, busy };
 animate();
 </script>
 </body>
