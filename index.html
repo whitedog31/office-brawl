@@ -809,12 +809,12 @@ const profile = (() => { try { return { file: 'Male_Adult_17', nick: '나', dept
 const displayName = (dept, nick, title = '', rank = '') => `${dept ? `[${dept}] ` : ''}${nick}${rank ? ` ${rank}` : ''}${title ? `‹${title}›` : ''}`; // ‹칭호› 는 이름표 아래 작은 글씨로 따로 그린다
 // 격투 스타일 — 장점과 약점이 하나씩. punch · kick = 피해 배수, pspd · kspd = 동작 속도 배수, def = 받는 피해 배수
 const STYLES = { // punch · kick = 피해 배수, pspd · kspd = 속도 배수, a = 기본 공격에 쓰는 동작
-  boxing: { guard: 100, sta: 110, name: '복싱', icon: '🥊', group: '타격', punch: 1.2, kick: 0.8, pspd: 1.2, kspd: 0.9, reach: 0, def: 1, a: { jab: 'mxJab', cross: 'mxCross', hook: 'mxHook' }, desc: '주먹이 세고 빠르다 · 발차기는 약하다' },
-  taekwondo: { guard: 80, sta: 100, name: '태권도', icon: '🦵', group: '타격', punch: 0.85, kick: 1.25, pspd: 1, kspd: 1.2, reach: 0.2, def: 1, a: { jab: 'mxJab', cross: 'mxCross' }, desc: '발차기가 세고 빠르고 길다 · 주먹은 약하다' },
-  muaythai: { guard: 100, sta: 105, name: '무에타이', icon: '🐘', group: '타격', punch: 1.05, kick: 1.15, pspd: 1.05, kspd: 1.05, reach: 0, def: 1, a: { jab: 'mxJab', cross: 'elbow', hook: 'mxHook' }, desc: '팔꿈치 · 무릎 · 로우킥 · 손발이 고르게 세다' },
-  mma: { guard: 100, sta: 110, name: '종합격투기', icon: '🥋', group: '종합', punch: 1.1, kick: 1.1, pspd: 1.1, kspd: 1.1, reach: 0, def: 1, a: { jab: 'mxJab', cross: 'mxCross', hook: 'mxHook' }, desc: 'UFC 식 · 타격과 메치기를 모두 쓴다' },
-  wrestling: { guard: 130, sta: 90, name: '레슬링', icon: '🤼', group: '잡기', punch: 0.9, kick: 0.85, pspd: 0.9, kspd: 0.9, reach: 0, def: 1, throw: true, body: 2, hp: 130, a: { jab: 'headbutt', hook: 'slam' }, desc: '체력 130 · K = 메치기(무조건 넘어짐) · 동작은 느리다' },
-  hapkido: { guard: 110, sta: 120, name: '합기도', icon: '☯️', group: '잡기', punch: 0.9, kick: 1, pspd: 1, kspd: 1, reach: 0.1, def: 1, throw2: true, parry: 80, counter: 1.9, a: { jab: 'mxJab', cross: 'mxCross', hook: 'slam', kick: 'crescent' }, desc: '패링이 쉽고 카운터가 세다(×1.9) · K K = 던지기' },
+  boxing: { g: 'gHigh', guard: 100, sta: 110, name: '복싱', icon: '🥊', group: '타격', punch: 1.2, kick: 0.8, pspd: 1.2, kspd: 0.9, reach: 0, def: 1, a: { jab: 'mxJab', cross: 'mxCross', hook: 'mxHook' }, desc: '주먹이 세고 빠르다 · 발차기는 약하다' },
+  taekwondo: { g: 'gOut', guard: 80, sta: 100, name: '태권도', icon: '🦵', group: '타격', punch: 0.85, kick: 1.25, pspd: 1, kspd: 1.2, reach: 0.2, def: 1, a: { jab: 'mxJab', cross: 'mxCross' }, desc: '발차기가 세고 빠르고 길다 · 주먹은 약하다' },
+  muaythai: { g: 'gCenter', guard: 100, sta: 105, name: '무에타이', icon: '🐘', group: '타격', punch: 1.05, kick: 1.15, pspd: 1.05, kspd: 1.05, reach: 0, def: 1, a: { jab: 'mxJab', cross: 'elbow', hook: 'mxHook' }, desc: '팔꿈치 · 무릎 · 로우킥 · 손발이 고르게 세다' },
+  mma: { g: 'gHigh', guard: 100, sta: 110, name: '종합격투기', icon: '🥋', group: '종합', punch: 1.1, kick: 1.1, pspd: 1.1, kspd: 1.1, reach: 0, def: 1, a: { jab: 'mxJab', cross: 'mxCross', hook: 'mxHook' }, desc: 'UFC 식 · 타격과 메치기를 모두 쓴다' },
+  wrestling: { g: 'gCenter', guard: 130, sta: 90, name: '레슬링', icon: '🤼', group: '잡기', punch: 0.9, kick: 0.85, pspd: 0.9, kspd: 0.9, reach: 0, def: 1, throw: true, body: 2, hp: 130, a: { jab: 'headbutt', hook: 'slam' }, desc: '체력 130 · K = 메치기(무조건 넘어짐) · 동작은 느리다' },
+  hapkido: { g: 'gIn', guard: 110, sta: 120, name: '합기도', icon: '☯️', group: '잡기', punch: 0.9, kick: 1, pspd: 1, kspd: 1, reach: 0.1, def: 1, throw2: true, parry: 80, counter: 1.9, a: { jab: 'mxJab', cross: 'mxCross', hook: 'slam', kick: 'crescent' }, desc: '패링이 쉽고 카운터가 세다(×1.9) · K K = 던지기' },
 };
 if (profile.style === 'jiujitsu') profile.style = 'wrestling'; // 예전 이름으로 저장된 값
 // 소속 — 맞으면 소속 색 피가 튄다(이름만 쓰고 로고 · 그림은 쓰지 않는다)
@@ -1023,14 +1023,16 @@ function addKickSide(obj, clips, SD, clipName) {
 const MX_BASE = { weaveL: 'Standing_Dodge_Left', weaveR: 'Standing_Dodge_Right', backstep: 'Standing_Dodge_Backward', kick: 'Mma_Kick', kickL: 'Roundhouse_Kick', climb: 'Climbing_To_Top', vaultM: 'Vault_Over_Box',
   hitHead: 'Head_Hit', hitBody: 'Stomach_Hit', hitBig: 'Big_Stomach_Hit', guardBreak: 'Standing_Block_React_Large', thrown: 'Getting_Thrown' }; // 모든 캐릭터
 const MX_PLAYER = { mxJab: 'Lead_Jab', mxCross: 'Cross_Punch', mxHook: 'Hook_Punch', upper: 'Uppercut', body: 'Body_Jab_Cross', side: 'Side_Kick', spin: 'Hurricane_Kick', fly: 'Flying_Kick', crescent: 'Inside_Crescent_Kick',
-  slam: 'Grab_And_Slam', headbutt: 'Headbutt', elbow: 'Elbow_Punch', knee: 'Knee_Kick_Lead' }; // 내 캐릭터만(스타일별 기술)
+  slam: 'Grab_And_Slam', headbutt: 'Headbutt', elbow: 'Elbow_Punch', knee: 'Knee_Kick_Lead',
+  gHigh: 'Standing_Block_Idle', gCenter: 'Center_Block', gOut: 'Outward_Block', gIn: 'Inward_Block' }; // g* = 스타일별 가드 자세 // 내 캐릭터만(스타일별 기술)
 const MX_FILES = { ...MX_BASE, ...MX_PLAYER };
 // 공격 동작은 「타격 순간」을 찾아 그 앞뒤만 잘라 쓴다: [재는 부위, 길이(초), 타격 순간이 놓일 자리(0~1)] — 준비 동작이 짧아져 연속 공격이 끊기지 않는다
 const MX_TRIM = { kick: ['foot', 0.72, 0.45], kickL: ['foot', 0.76, 0.45], side: ['foot', 0.72, 0.45], spin: ['foot', 0.85, 0.45], fly: ['foot', 0.8, 0.45], crescent: ['foot', 0.8, 0.45], knee: ['foot', 0.62, 0.45],
   mxJab: ['hand', 0.42, 0.35], mxCross: ['hand', 0.5, 0.4], mxHook: ['hand', 0.58, 0.45], upper: ['hand', 0.6, 0.45], body: ['hand', 0.5, 0.35], elbow: ['hand', 0.52, 0.45], headbutt: ['head', 0.5, 0.35], slam: ['hand', 0.95, 0.45] };
+const MX_HOLD = { gCenter: 1, gBody: 1, gOut: 1, gIn: 1 }; // 한 번 막고 끝나는 동작 → 팔이 가장 높은 순간만 잘라 그 자세로 멈춰 있게 한다
 const MX_KEEP_Y = { vaultM: true, kick: true, kickL: true, side: true, spin: true, fly: true, crescent: true, knee: true, thrown: true };
 // 다른 화면 · NPC 에 없는 동작은 기본 동작으로 대신한다
-const ANIM_FB = { mxJab: 'jab', mxCross: 'cross', mxHook: 'hook', upper: 'hook', body: 'jab', elbow: 'cross', headbutt: 'jab', slam: 'hook', side: 'kick', spin: 'kick', fly: 'kick', crescent: 'kick', knee: 'kick', hitHead: 'hit', hitBody: 'hit', hitBig: 'knockback', thrown: 'death' };
+const ANIM_FB = { gHigh: 'guard', gCenter: 'guard', gBody: 'guard', gOut: 'guard', gIn: 'guard', mxJab: 'jab', mxCross: 'cross', mxHook: 'hook', upper: 'hook', body: 'jab', elbow: 'cross', headbutt: 'jab', slam: 'hook', side: 'kick', spin: 'kick', fly: 'kick', crescent: 'kick', knee: 'kick', hitHead: 'hit', hitBody: 'hit', hitBig: 'knockback', thrown: 'death' };
 const mxn = (n) => `mixamorig${n}`;
 const MX_PAIRS = [['Hips', 'Bip01_Pelvis', 'Spine'], ['Spine', 'Bip01_Spine', 'Spine1'], ['Spine1', 'Bip01_Spine1', 'Spine2'], ['Spine2', 'Bip01_Spine2', 'Neck'], ['Neck', 'Bip01_Neck', 'Head'], ['Head', 'Bip01_Head', null]];
 [['Left', 'L'], ['Right', 'R']].forEach(([m, S]) => MX_PAIRS.push([`${m}Shoulder`, `Bip01_${S}_Clavicle`, `${m}Arm`], [`${m}Arm`, `Bip01_${S}_UpperArm`, `${m}ForeArm`], [`${m}ForeArm`, `Bip01_${S}_Forearm`, `${m}Hand`], [`${m}Hand`, `Bip01_${S}_Hand`, null],
@@ -1053,6 +1055,9 @@ async function loadMixamo() {
           : limb === 'head' ? (() => { const q = W('Head'); return Math.hypot(q.x - h.x, q.z - h.z); })() : Math.max(...['LeftHand', 'RightHand'].map((n) => { const q = W(n); return Math.hypot(q.x - h.x, q.z - h.z); }));
         if (m > best) { best = m; bt = t; } }
       a.stop(); c.userData = { peak: bt }; });
+    Object.keys(MX_HOLD).forEach((k) => { const c = clips[k]; if (!c) return; mixer.stopAllAction(); const a = mixer.clipAction(c); a.reset().play(); let best = -1e9; let bt = 0;
+      for (let t = 0; t < c.duration; t += 1 / 30) { a.time = t; mixer.update(0); scene.updateMatrixWorld(true); const m = W('LeftHand').y + W('RightHand').y; if (m > best) { best = m; bt = t; } }
+      a.stop(); c.userData = { peak: bt }; });
     mixer.stopAllAction();
     return { scene, mixer, tpose: new THREE.AnimationClip('mxRest', 1, rest), cfg: MX_CFG, clips };
   } catch (e) { console.warn('Mixamo 동작 없음 — 기본 동작 사용', e); return null; }
@@ -1064,6 +1069,7 @@ function addMixamo(obj, clips, full) {
     Object.entries(mx.clips).forEach(([k, c]) => { if (!full && !MX_BASE[k]) return; let out = retarget(mx, c, rig); const tr = MX_TRIM[k];
       if (tr) { const [, dur, at] = tr; const start = Math.max(0, (c.userData.peak || 0) - at * dur); const end = Math.min(out.duration, start + dur);
         if (end - start > 0.2) out = THREE.AnimationUtils.subclip(out, k, Math.round(start * 30), Math.round(end * 30), 30); }
+      if (MX_HOLD[k]) { const fr = Math.round((c.userData.peak || 0) * 30); out = THREE.AnimationUtils.subclip(out, k, Math.max(0, fr - 1), fr + 2, 30); }
       clips[k] = out; });
   } catch (e) { console.warn('Mixamo 동작 옮기기 실패', e); }
 }
@@ -2219,7 +2225,7 @@ const aimRing = { tgt: null, t: 0, m: new THREE.Mesh(new THREE.RingGeometry(0.42
 aimRing.m.rotation.x = -Math.PI / 2; aimRing.m.visible = false; scene.add(aimRing.m);
 function updateAimRing(dt) { const a = aimRing; a.t -= dt; const ok = a.t > 0 && a.tgt && a.tgt.g && (a.tgt.ko || 0) <= 0; a.m.visible = !!ok; if (!ok) return; a.m.position.set(a.tgt.g.position.x, 0.04, a.tgt.g.position.z); a.m.material.opacity = Math.min(0.85, a.t * 1.5); a.m.rotation.z += dt * 2; }
 // ✊ 주먹 쥐기 — 치거나 막는 동안 손가락을 말아 쥔다(끝나면 천천히 편다)
-const FIST = { anims: new Set(['jab', 'cross', 'hook', 'mxJab', 'mxCross', 'mxHook', 'upper', 'body', 'elbow', 'guard', 'kick', 'kickL', 'side', 'spin', 'fly', 'crescent', 'knee', 'headbutt']), curl: [1.15, 1.4, 1.0], thumb: [0.35, 0.5, 0.4] };
+const FIST = { anims: new Set(['jab', 'cross', 'hook', 'mxJab', 'mxCross', 'mxHook', 'upper', 'body', 'elbow', 'guard', 'gHigh', 'gCenter', 'gBody', 'gOut', 'gIn', 'kick', 'kickL', 'side', 'spin', 'fly', 'crescent', 'knee', 'headbutt']), curl: [1.15, 1.4, 1.0], thumb: [0.35, 0.5, 0.4] };
 const _fq = new THREE.Quaternion(); const _fz = new THREE.Vector3(0, 0, 1); const _fa = new THREE.Vector3(); const _fb = new THREE.Vector3();
 function setupFist(f) {
   f.fist = { k: 0, bones: [] }; if (!f.model) return;
@@ -2888,7 +2894,7 @@ function chooseAnim(f) {
   if (f.vault) { playAnim(f, f.vault.type === 'over' && f.actions.vaultM ? 'vaultM' : f.actions.climb ? 'climb' : 'jumpAir', { fade: 0.1 }); return; } // 장애물 넘기 = 기어오르는 동작
   if (f.slide) return;
   if (f.vy !== 0) { playAnim(f, f.dj && f.actions.flip ? 'flip' : 'jumpAir', { fade: 0.12 }); return; } // 2단 점프 = 닌자 점프 자세
-  if (f.isPlayer && act.guard) { playAnim(f, 'guard', { once: true, fade: 0.12 }); return; }
+  if (f.isPlayer && act.guard) { const gn = myStyle().g; if (gn && f.actions[gn]) playAnim(f, gn, { fade: 0.14 }); else playAnim(f, 'guard', { once: true, fade: 0.12 }); return; } // 스타일별 가드 자세 — G 를 누르는 동안 유지
   const crouching = f.isPlayer && (act.crouch || (act.cover.on && !aim.on));
   // 재생 속도 = 실제 이동 속도 ÷ 동작 원래 속도 (돌면서 늦춰진 만큼만 느려진다)
   const moveClip = (name, mps, sign = 1) => { const c = f.actions[name].getClip(); const base = c.userData && c.userData.speed > 0.2 ? c.userData.speed : mps; playAnim(f, name, { speed: sign * THREE.MathUtils.clamp(mps / base, 0.55, 1.2), fade: 0.32 }); }; // 걷기 ↔ 달리기 전환을 조금 길게 섞는다
