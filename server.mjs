@@ -61,6 +61,7 @@ function clean(b) {
     org: word(b.org, /^[a-z]+$/, 10) || 'none', // 소속(피 색)
     coins: Math.floor(num(b.coins, 0, 9999999)), // 가진 코인(이름표 표시)
     sp: num(b.sp, 0, 1), gd: num(b.gd, 0, 1), // 기력 · 가드량 비율(이름표 막대)
+    wear: word(b.wear, /^[a-z,]*$/, 80) || '', // 입은 악세서리 목록
   };
 }
 function cleanHit(b) {

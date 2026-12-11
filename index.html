@@ -1261,6 +1261,56 @@ function makeWeaponMesh(kind) {
   }
   return g;
 }
+// 👕 옷장 — 부위별로 입는 악세서리(머리 · 얼굴 · 등 · 손 · 다리). 모양은 기본 도형으로 만들고, 매 프레임 뼈 위치에 맞춰 붙인다
+const WEAR = {
+  cap: { slot: 'head', name: '야구 모자', icon: '🧢', price: 40 }, headgear: { slot: 'head', name: '헤드기어', icon: '🪖', price: 80 }, band: { slot: 'head', name: '머리띠', icon: '🎗', price: 30 }, hardhat: { slot: 'head', name: '안전모', icon: '⛑', price: 60 },
+  glasses: { slot: 'face', name: '뿔테 안경', icon: '👓', price: 30 }, shades: { slot: 'face', name: '선글라스', icon: '🕶', price: 50 }, mask: { slot: 'face', name: '마스크', icon: '😷', price: 20 },
+  backpack: { slot: 'back', name: '백팩', icon: '🎒', price: 60 }, cape: { slot: 'back', name: '망토', icon: '🦸', price: 90 },
+  gloves: { slot: 'hand', name: '복싱 글러브', icon: '🥊', price: 70 }, wrist: { slot: 'hand', name: '손목 보호대', icon: '🧤', price: 40 },
+  shin: { slot: 'leg', name: '정강이 보호대', icon: '🦿', price: 50 }, knee: { slot: 'leg', name: '무릎 보호대', icon: '🦵', price: 40 },
+};
+const WEAR_SLOTS = { head: '머리', face: '얼굴', back: '등', hand: '손', leg: '다리' };
+const WEAR_KEY = 'ring.wear.v1';
+const wear = (() => { try { const w = JSON.parse(localStorage.getItem(WEAR_KEY)) || {}; return { owned: (w.owned || []).filter((k) => WEAR[k]), on: w.on || {} }; } catch (e) { return { owned: [], on: {} }; } })();
+const saveWear = () => { try { localStorage.setItem(WEAR_KEY, JSON.stringify(wear)); } catch (e) { /* 저장 못 해도 이번 판에는 적용 */ } };
+const wearIds = () => Object.values(wear.on).filter((k) => WEAR[k] && wear.owned.includes(k)).sort().join(',');
+function wearParts(id) { // [붙일 자리, 모양] 목록 — 좌표는 붙일 자리 기준(x 오른쪽 · y 위 · z 앞, m)
+  const M = (geo, color, x = 0, y = 0, z = 0, o = {}) => { const m = new THREE.Mesh(geo, std(color, { roughness: 0.7, ...o })); m.position.set(x, y, z); m.castShadow = true; return m; };
+  const G = (...ms) => { const g = new THREE.Group(); ms.forEach((m) => g.add(m)); return g; };
+  const both = (a, mk) => [[`l${a}`, mk()], [`r${a}`, mk()]];
+  switch (id) {
+    case 'cap': { const dome = M(new THREE.SphereGeometry(0.118, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0x2b5fd9, 0, 0.1, 0); const brim = M(new THREE.CylinderGeometry(0.1, 0.1, 0.012, 16, 1, false, -Math.PI / 2, Math.PI), 0x1f4aa8, 0, 0.105, 0.07); return [['head', G(dome, brim)]]; }
+    case 'hardhat': { const dome = M(new THREE.SphereGeometry(0.126, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0xf2c21a, 0, 0.1, 0, { roughness: 0.35 }); const rim = M(new THREE.CylinderGeometry(0.14, 0.14, 0.014, 20), 0xf2c21a, 0, 0.1, 0.01, { roughness: 0.35 }); return [['head', G(dome, rim)]]; }
+    case 'headgear': { const top = M(new THREE.SphereGeometry(0.124, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2.2), 0xc0392b, 0, 0.085, 0); const bandM = M(new THREE.TorusGeometry(0.112, 0.03, 8, 20), 0xc0392b, 0, 0.11, 0); bandM.rotation.x = Math.PI / 2; const ch = [-1, 1].map((sx) => M(new THREE.BoxGeometry(0.03, 0.09, 0.07), 0xa93226, sx * 0.105, 0.04, 0.04)); return [['head', G(top, bandM, ...ch)]]; }
+    case 'band': { const b = M(new THREE.TorusGeometry(0.108, 0.014, 6, 22), 0xe74c3c, 0, 0.125, 0); b.rotation.x = Math.PI / 2; const tail = M(new THREE.BoxGeometry(0.02, 0.1, 0.008), 0xe74c3c, 0.03, 0.08, -0.115); return [['head', G(b, tail)]]; }
+    case 'glasses': case 'shades': { const dark = id === 'shades'; const lens = [-1, 1].map((sx) => { const m = dark ? M(new THREE.BoxGeometry(0.052, 0.032, 0.006), 0x111111, sx * 0.036, 0.085, 0.108, { roughness: 0.15 }) : M(new THREE.TorusGeometry(0.024, 0.005, 6, 16), 0x222222, sx * 0.036, 0.085, 0.108); return m; }); const bridge = M(new THREE.BoxGeometry(0.025, 0.006, 0.006), 0x222222, 0, 0.088, 0.108); const arms = [-1, 1].map((sx) => M(new THREE.BoxGeometry(0.005, 0.006, 0.11), 0x222222, sx * 0.064, 0.088, 0.055)); return [['head', G(...lens, bridge, ...arms)]]; }
+    case 'mask': return [['head', G(M(new THREE.BoxGeometry(0.1, 0.06, 0.02), 0xf4f6f8, 0, 0.035, 0.108), M(new THREE.BoxGeometry(0.004, 0.004, 0.11), 0xf4f6f8, 0.052, 0.05, 0.055), M(new THREE.BoxGeometry(0.004, 0.004, 0.11), 0xf4f6f8, -0.052, 0.05, 0.055))]];
+    case 'backpack': return [['torso', G(M(new THREE.BoxGeometry(0.3, 0.36, 0.14), 0x2e7d5b, 0, 0.02, -0.2), M(new THREE.BoxGeometry(0.2, 0.14, 0.05), 0x256b4d, 0, -0.06, -0.285), ...[-1, 1].map((sx) => M(new THREE.BoxGeometry(0.04, 0.34, 0.26), 0x1f5a40, sx * 0.1, 0.04, -0.02)))]];
+    case 'cape': { const c = M(new THREE.BoxGeometry(0.46, 0.85, 0.012), 0xb02a2a, 0, -0.3, -0.17); c.rotation.x = 0.12; return [['torso', G(c, M(new THREE.BoxGeometry(0.34, 0.05, 0.26), 0x8c1f1f, 0, 0.13, -0.03))]]; }
+    case 'gloves': return both('Hand', () => G(M(new THREE.SphereGeometry(0.075, 14, 10), 0xd62828, 0, 0.05, 0, { roughness: 0.4 }), M(new THREE.CylinderGeometry(0.05, 0.055, 0.06, 12), 0xf1f1f1, 0, -0.04, 0)));
+    case 'wrist': return both('Hand', () => G(M(new THREE.CylinderGeometry(0.043, 0.046, 0.08, 12), 0x222831, 0, -0.07, 0)));
+    case 'shin': return both('Shin', () => G(M(new THREE.BoxGeometry(0.1, 0.3, 0.05), 0x1f1f1f, 0, 0, 0.055), M(new THREE.BoxGeometry(0.06, 0.26, 0.02), 0xd62828, 0, 0, 0.085)));
+    case 'knee': return both('Shin', () => G(M(new THREE.SphereGeometry(0.068, 12, 8), 0x2d3748, 0, 0.2, 0.045)));
+    default: return [];
+  }
+}
+function setWear(f, ids) { // 입은 목록이 바뀌면 모양을 다시 만든다
+  if (!f.wear) f.wear = { ids: '', parts: [] }; if (f.wear.ids === ids) return;
+  f.wear.parts.forEach((x) => scene.remove(x.g)); f.wear.parts = []; f.wear.ids = ids;
+  ids.split(',').filter((k) => WEAR[k]).forEach((k) => wearParts(k).forEach(([anchor, g]) => { scene.add(g); f.wear.parts.push({ anchor, g }); }));
+}
+const _wa = new THREE.Vector3(); const _wb = new THREE.Vector3(); const _wu = new THREE.Vector3(); const _wf = new THREE.Vector3(); const _wx = new THREE.Vector3(); const _wm = new THREE.Matrix4();
+const WEAR_BONE = { head: ['Bip01_Neck', 'Bip01_Head', 1], torso: ['Bip01_Pelvis', 'Bip01_Neck', 0.6], lHand: ['Bip01_L_Forearm', 'Bip01_L_Hand', 1], rHand: ['Bip01_R_Forearm', 'Bip01_R_Hand', 1], lShin: ['Bip01_L_Foot', 'Bip01_L_Calf', 0.5], rShin: ['Bip01_R_Foot', 'Bip01_R_Calf', 0.5] };
+function updateWear(f, visible = true) { // 뼈 두 개를 잇는 방향을 「위」로, 몸이 보는 쪽을 「앞」으로 삼아 붙인다
+  if (!f.wear || !f.wear.parts.length || !f.model) return;
+  if (!f.wearBones) { f.wearBones = {}; Object.entries(WEAR_BONE).forEach(([k, [a, b]]) => { f.wearBones[k] = [f.model.getObjectByName(a), f.model.getObjectByName(b)]; }); }
+  f.wear.parts.forEach((x) => { const bn = f.wearBones[x.anchor]; x.g.visible = visible && !!(bn && bn[0] && bn[1]); if (!x.g.visible) return;
+    bn[0].getWorldPosition(_wa); bn[1].getWorldPosition(_wb); _wu.subVectors(_wb, _wa).normalize();
+    _wf.copy(fwdOf(f.heading)); _wf.addScaledVector(_wu, -_wf.dot(_wu)); if (_wf.lengthSq() < 0.01) _wf.set(0, 1, 0).addScaledVector(_wu, -_wu.y); _wf.normalize();
+    _wx.crossVectors(_wu, _wf).normalize(); _wm.makeBasis(_wx, _wu, _wf); x.g.quaternion.setFromRotationMatrix(_wm); x.g.position.copy(_wa).lerp(_wb, WEAR_BONE[x.anchor][2]); });
+}
+function buyWear(id) { const it = WEAR[id]; if (!it || wear.owned.includes(id) || coins < it.price) return false; addCoins(-it.price); wear.owned.push(id); wear.on[it.slot] = id; saveWear(); if (player) setWear(player, wearIds()); log(`👕 ${it.icon} ${it.name} 구입 · 입음`); sfx('coin'); return true; }
+function toggleWear(id) { const it = WEAR[id]; if (!it || !wear.owned.includes(id)) return; if (wear.on[it.slot] === id) delete wear.on[it.slot]; else wear.on[it.slot] = id; saveWear(); if (player) setWear(player, wearIds()); }
 function makeVestMesh() {
   const g = new THREE.Group();
   const mat = std(0x3d4a35, { roughness: 0.85 });
@@ -2395,8 +2445,12 @@ function renderPnl() {
       `<div class="rows"><span>💰 코인</span><b>${coins}</b><span>❤️ 체력</span><b>${Math.ceil(player.hp)} / ${player.maxHp}</b><span>🛡 방어구</span><b>${Math.round(inv.armor)}</b><span>🏢 소속</span><b>${orgOf(player).name}</b><span>🥋 스타일</span><b>${myStyle().icon} ${myStyle().name}</b></div>` +
       '<h4>가진 무기 — 눌러서 들기</h4><div style="display:flex;flex-wrap:wrap;gap:10px">' +
       ws.map(([id, w]) => `<button data-w="${id}" style="background:${inv.equip === id ? '#c98a16' : '#3b4152'};outline:${inv.equip === id ? '2px solid #ffd34d' : 'none'}">${w.icon} ${w.name}${inv.equip === id ? ' · 드는 중' : ''}</button>`).join('') + '</div>' +
-      '<h4>무기 · 방어구 · 회복약은 B 상점에서 삽니다</h4>';
+      '<h4>무기 · 방어구 · 회복약은 B 상점에서 삽니다</h4>' +
+      '<h4>👕 옷장 — 부위마다 하나씩 입는다</h4>' + Object.entries(WEAR_SLOTS).map(([slot, sn]) => `<div class="sk" style="align-items:flex-start"><div class="nm" style="width:44px;padding-top:8px">${sn}</div><div style="flex:1;display:flex;flex-wrap:wrap;gap:8px">` +
+        Object.entries(WEAR).filter(([, it]) => it.slot === slot).map(([id, it]) => { const own = wear.owned.includes(id); const on = wear.on[slot] === id; const can = own || coins >= it.price;
+          return `<button data-wear="${id}" ${can ? '' : 'disabled'} style="background:${on ? '#c98a16' : own ? '#3b4152' : can ? '#2f8f5b' : '#3b4152'};opacity:${can ? 1 : 0.55};outline:${on ? '2px solid #ffd34d' : 'none'}">${it.icon} ${it.name}${on ? ' · 입는 중' : own ? '' : ` 💰 ${it.price}`}</button>`; }).join('') + '</div></div>').join('');
     pnl.querySelectorAll('[data-w]').forEach((b) => { b.onclick = () => { equip(b.dataset.w); renderPnl(); }; });
+    pnl.querySelectorAll('[data-wear]').forEach((b) => { b.onclick = () => { const id = b.dataset.wear; if (wear.owned.includes(id)) toggleWear(id); else buyWear(id); renderPnl(); }; });
   } else {
     const sid = styleId(); const st = STYLES[sid]; const K = (seq) => seq.split('').map((ch) => `<kbd>${COMBO_KEY[ch]}</kbd>`).join(' ');
     const tabBtn = (id, t) => `<button data-tab="${id}" style="flex:1;background:${pnlTab === id ? '#c98a16' : '#3b4152'}">${t}</button>`;
@@ -3085,7 +3139,7 @@ function onChat(c) {
 function removeRemote(id) {
   const o = MP.others.get(id);
   MP.others.delete(id);
-  if (o && o.g) { scene.remove(o.g); Object.values(o.held).forEach((m) => scene.remove(m)); scene.remove(o.vest); log(`🚪 ${o.s.nick} 님이 나갔습니다`); }
+  if (o && o.g) { scene.remove(o.g); Object.values(o.held).forEach((m) => scene.remove(m)); scene.remove(o.vest); if (o.wear) o.wear.parts.forEach((x) => scene.remove(x.g)); log(`🚪 ${o.s.nick} 님이 나갔습니다`); }
 }
 function startMultiplayer() {
   if (!window.EventSource) return;
@@ -3171,7 +3225,7 @@ function updateMultiplayer(dt) {
     const p = player.g.position; const a = player.actions[player.cur];
     fetch('mp/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
       id: MP.id, nick: PLAYER_DEF.role, file: PLAYER_DEF.file, x: p.x, y: p.y, z: p.z, h: player.heading,
-      anim: player.cur || 'idle', ts: a ? a.timeScale : 1, once: !!player.once, aseq: MP.aseq, hp: player.hp, ko: player.ko > 0, wpn: inv.equip, armor: inv.armor, team: myTeam(), org: ORGS[profile.org] ? profile.org : 'none', coins, sp: +(sta.v / staMax()).toFixed(2), gd: +(grd.lock > 0 ? 0 : grd.v / grdMax()).toFixed(2),
+      anim: player.cur || 'idle', ts: a ? a.timeScale : 1, once: !!player.once, aseq: MP.aseq, hp: player.hp, ko: player.ko > 0, wpn: inv.equip, armor: inv.armor, team: myTeam(), org: ORGS[profile.org] ? profile.org : 'none', wear: wearIds(), coins, sp: +(sta.v / staMax()).toFixed(2), gd: +(grd.lock > 0 ? 0 : grd.v / grdMax()).toFixed(2),
     }) }).catch(() => {});
   }
   MP.others.forEach((o) => {
@@ -3188,6 +3242,7 @@ function updateMultiplayer(dt) {
     o.model.updateMatrixWorld(true);
     Object.entries(o.held).forEach(([k, m]) => { m.visible = s.wpn === k; if (m.visible) attachToHand(o, m, k === 'gun' ? GUN_TILT : MELEE_TILT); });
     o.vest.visible = s.armor > 0; if (o.vest.visible) attachVest(o, o.vest);
+    setWear(o, typeof s.wear === 'string' ? s.wear : ''); updateWear(o);
   });
 }
 
@@ -3245,6 +3300,7 @@ function animate() {
     if (gunState.held) attachGun(player);
     if (heldMeshes[inv.equip]) attachToHand(player, heldMeshes[inv.equip], MELEE_TILT);
     if (myVest.visible) attachVest(player, myVest);
+    if (!player.wear) setWear(player, wearIds()); updateWear(player);
     muzzleLight.intensity = Math.max(0, muzzleLight.intensity - dt * 120);
     flash.t -= dt;
     flash.sp.visible = flash.t > 0;
@@ -3532,7 +3588,7 @@ else { document.getElementById('loading').style.display = 'none'; openCreator(fa
   window.__ready = true;
 })();
 applyOpt(); // 저장된 옵션(화질 · 소리) 적용
-window.__debug = { weeksOf, injWeeks, INJ, injured, addInjury, healInjury, aimRing, FIST, setupFist, autoTarget, REACT, reactHit, grd, grdMax, FX, applyFx, fxOn, sta, STA, staMax, staPacks, useSta, LIB, QUEST_SPOT, props, phStatic, startDodge, DODGE, PARRY, SKILL_TREE, STYLES, COMBOS, eff, skill, skillLv, learnSkill, REGEN, moveRegen, ATK, profile, get pnlTab() { return pnlTab; }, set pnlTab(v) { pnlTab = v; }, showPnl, get pnlKind() { return pnlKind; }, get counterUntil() { return counterUntil; }, set guardAt(v) { guardAt = v; }, displayName, loseCoins, DEATH_TAX, OPT, toggleOptions, optOpen, overlayOpen, inLounge, ORGS, orgOf, FLEE, QUEST_KINDS, questCount, bugs, BUG, hitBugs, startEmote, nearSpot, SPOT, ROOM, NPC_AI, inOffice, get emote() { return emote; }, emoteCd, MODE, teamOf, ally, applyMode, openMode, updateNpc, sfx, SFX, knockProp, autoTarget, drops, dropCoins, comboAttack, combo, COMBOS, respawnNow, get deadAt() { return deadAt; }, props, grabOrThrow, get held() { return held; }, STYLES, FXS, toggleKeys, LIB, moveRegen, quest, questTalk, QUEST_SPOT, giveCoins, get coins() { return coins; }, addCoins, buy, SHOP, stat, toggleShop, refreshBoards, sta, GUARD, damage, say, inv, equip, nearItem, ITEM_SPOTS, heldMeshes, myVest, MP, profile, healPacks, REGEN, get reserve() { return reserve; }, nearAmmo, nearMirror, openCreator, MOVE, camera, get player() { return player; }, fighters, tickets, aim, cam, keys, act, colliders, gunState, GUN_TILT, GUN_SPOT, findCover, toggleCover, toggleCrouch, startRoll, groundAt, vaultTarget, jumpOrVault, startSlide, interact, startAttack, startReload, shoot, playAnim, busy };
+window.__debug = { WEAR, wear, buyWear, toggleWear, setWear, wearIds, weeksOf, injWeeks, INJ, injured, addInjury, healInjury, aimRing, FIST, setupFist, autoTarget, REACT, reactHit, grd, grdMax, FX, applyFx, fxOn, sta, STA, staMax, staPacks, useSta, LIB, QUEST_SPOT, props, phStatic, startDodge, DODGE, PARRY, SKILL_TREE, STYLES, COMBOS, eff, skill, skillLv, learnSkill, REGEN, moveRegen, ATK, profile, get pnlTab() { return pnlTab; }, set pnlTab(v) { pnlTab = v; }, showPnl, get pnlKind() { return pnlKind; }, get counterUntil() { return counterUntil; }, set guardAt(v) { guardAt = v; }, displayName, loseCoins, DEATH_TAX, OPT, toggleOptions, optOpen, overlayOpen, inLounge, ORGS, orgOf, FLEE, QUEST_KINDS, questCount, bugs, BUG, hitBugs, startEmote, nearSpot, SPOT, ROOM, NPC_AI, inOffice, get emote() { return emote; }, emoteCd, MODE, teamOf, ally, applyMode, openMode, updateNpc, sfx, SFX, knockProp, autoTarget, drops, dropCoins, comboAttack, combo, COMBOS, respawnNow, get deadAt() { return deadAt; }, props, grabOrThrow, get held() { return held; }, STYLES, FXS, toggleKeys, LIB, moveRegen, quest, questTalk, QUEST_SPOT, giveCoins, get coins() { return coins; }, addCoins, buy, SHOP, stat, toggleShop, refreshBoards, sta, GUARD, damage, say, inv, equip, nearItem, ITEM_SPOTS, heldMeshes, myVest, MP, profile, healPacks, REGEN, get reserve() { return reserve; }, nearAmmo, nearMirror, openCreator, MOVE, camera, get player() { return player; }, fighters, tickets, aim, cam, keys, act, colliders, gunState, GUN_TILT, GUN_SPOT, findCover, toggleCover, toggleCrouch, startRoll, groundAt, vaultTarget, jumpOrVault, startSlide, interact, startAttack, startReload, shoot, playAnim, busy };
 animate();
 </script>
 </body>
