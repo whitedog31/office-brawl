@@ -1021,7 +1021,8 @@ function addKickSide(obj, clips, SD, clipName) {
 }
 // Mixamo 동작(mixamo.com 에서 받은 FBX · 뼈 이름 mixamorig*) — 같은 방식으로 옮겨 심는다. 파일이 없으면 손으로 만든 동작을 그대로 쓴다
 const MX_BASE = { weaveL: 'Standing_Dodge_Left', weaveR: 'Standing_Dodge_Right', backstep: 'Standing_Dodge_Backward', kick: 'Mma_Kick', kickL: 'Roundhouse_Kick', climb: 'Climbing_To_Top', vaultM: 'Vault_Over_Box',
-  hitHead: 'Head_Hit', hitBody: 'Stomach_Hit', hitBig: 'Big_Stomach_Hit', guardBreak: 'Standing_Block_React_Large', thrown: 'Getting_Thrown', gStance: 'Mma_Idle' }; // 모든 캐릭터 · gStance = 가드할 때 몸 자세
+  hitHead: 'Head_Hit', hitBody: 'Stomach_Hit', hitBig: 'Big_Stomach_Hit', guardBreak: 'Standing_Block_React_Large', thrown: 'Getting_Thrown', gStance: 'Mma_Idle',
+  hitLight: 'Light_Hit_To_Head', hitHead2: 'Medium_Hit_To_Head', hitRib: 'Rib_Hit', stunned: 'Dizzy_Idle', limpWalk: 'Injured_Walk' }; // 모든 캐릭터 · gStance = 가드할 때 몸 자세
 const MX_PLAYER = { mxJab: 'Lead_Jab', mxCross: 'Cross_Punch', mxHook: 'Hook_Punch', upper: 'Uppercut', body: 'Body_Jab_Cross', side: 'Side_Kick', spin: 'Hurricane_Kick', fly: 'Flying_Kick', crescent: 'Inside_Crescent_Kick',
   slam: 'Grab_And_Slam', headbutt: 'Headbutt', elbow: 'Elbow_Punch', knee: 'Knee_Kick_Lead',
   kickM: 'Mma_Kick_Mirror', roundM: 'Roundhouse_Kick_Mirror', sideM: 'Side_Kick_Mirror', kneeM: 'Knee_Kick_Lead_Mirror' }; // *M = 좌우를 뒤집은 판(반대 다리) // 내 캐릭터만(스타일별 기술)
@@ -1034,7 +1035,7 @@ const MX_KEEP_Y = { vaultM: true, kick: true, kickL: true, side: true, spin: tru
 const KICK_PAIR = { kick: 'kickM', kickM: 'kick', kickL: 'roundM', roundM: 'kickL', side: 'sideM', sideM: 'side', knee: 'kneeM', kneeM: 'knee' }; // 같은 발차기의 반대 다리 판
 const footAnim = (an, left) => { const ft = LIB.mx && LIB.mx.foot; const want = left ? 'L' : 'R'; if (!ft || !ft[an] || ft[an] === want) return an; if (KICK_PAIR[an] && ft[KICK_PAIR[an]] === want) return KICK_PAIR[an]; const alt = ['kick', 'kickM', 'kickL', 'side', 'sideM'].find((k) => ft[k] === want); return alt || an; }; // 누른 발(N 왼발 · M 오른발)에 맞는 다리로 찬다
 // 다른 화면 · NPC 에 없는 동작은 기본 동작으로 대신한다
-const ANIM_FB = { gStance: 'guard', kickM: 'kick', roundM: 'kick', sideM: 'kick', kneeM: 'kick', mxJab: 'jab', mxCross: 'cross', mxHook: 'hook', upper: 'hook', body: 'jab', elbow: 'cross', headbutt: 'jab', slam: 'hook', side: 'kick', spin: 'kick', fly: 'kick', crescent: 'kick', knee: 'kick', hitHead: 'hit', hitBody: 'hit', hitBig: 'knockback', thrown: 'death' };
+const ANIM_FB = { hitLight: 'hit', hitHead2: 'hit', hitRib: 'hit', stunned: 'idle', limpWalk: 'walk', gStance: 'guard', kickM: 'kick', roundM: 'kick', sideM: 'kick', kneeM: 'kick', mxJab: 'jab', mxCross: 'cross', mxHook: 'hook', upper: 'hook', body: 'jab', elbow: 'cross', headbutt: 'jab', slam: 'hook', side: 'kick', spin: 'kick', fly: 'kick', crescent: 'kick', knee: 'kick', hitHead: 'hit', hitBody: 'hit', hitBig: 'knockback', thrown: 'death' };
 const mxn = (n) => `mixamorig${n}`;
 const MX_PAIRS = [['Hips', 'Bip01_Pelvis', 'Spine'], ['Spine', 'Bip01_Spine', 'Spine1'], ['Spine1', 'Bip01_Spine1', 'Spine2'], ['Spine2', 'Bip01_Spine2', 'Neck'], ['Neck', 'Bip01_Neck', 'Head'], ['Head', 'Bip01_Head', null]];
 [['Left', 'L'], ['Right', 'R']].forEach(([m, S]) => MX_PAIRS.push([`${m}Shoulder`, `Bip01_${S}_Clavicle`, `${m}Arm`], [`${m}Arm`, `Bip01_${S}_UpperArm`, `${m}ForeArm`], [`${m}ForeArm`, `Bip01_${S}_Forearm`, `${m}Hand`], [`${m}Hand`, `Bip01_${S}_Hand`, null],
@@ -2268,7 +2269,7 @@ function damage(target, amount, dir, attacker, kind = '') {
       target.hitT = 0.6;
     }
   } else if (!target.atk && !guarded) {
-    playAnim(target, ['body', 'knee', 'kick', 'sweep', 'side'].includes(kind) ? 'hitBody' : 'hitHead', { once: true, fade: 0.08, force: true, speed: 1.4 }); // 몸통 · 얼굴 맞는 동작을 나눈다
+    playAnim(target, ['body', 'knee', 'kick', 'sweep', 'side'].includes(kind) ? (rand() < 0.5 ? 'hitBody' : 'hitRib') : amount < 9 ? 'hitLight' : rand() < 0.5 ? 'hitHead' : 'hitHead2', { once: true, fade: 0.08, force: true, speed: 1.4 }); // 약하게 · 얼굴 · 옆구리 맞는 동작을 섞는다 // 몸통 · 얼굴 맞는 동작을 나눈다
     target.hitT = 0.35;
   }
   fighterLabel(target);
@@ -2348,7 +2349,7 @@ const weeksOf = (pts) => Math.max(1, Math.min(12, Math.round(pts / 15))); // 쌓
 const injWeeks = (f) => weeksOf(Object.keys(INJ.parts).reduce((sum, k) => sum + (injured(f, k) ? f.inj[k] : 0), 0));
 const injIcons = (f) => Object.entries(INJ.parts).filter(([k]) => injured(f, k)).map(([, P]) => P.icon).join('');
 // 🤕 몸 반응 — 맞은 방향으로 상체가 꺾였다가 흔들리며 돌아온다(세게 맞을수록 크게 · 오래). 막으면 작게 밀리고, 막힌 쪽도 살짝 튕긴다
-const REACT = { heavy: ['hook', 'upper', 'kick', 'side', 'knee', 'elbow', 'headbutt', 'throw', 'tackle', 'prop', 'slam'], max: 0.34, limpRoll: 0.1, limpPitch: 0.05 };
+const REACT = { limpAnim: 0.4, heavy: ['hook', 'upper', 'kick', 'side', 'knee', 'elbow', 'headbutt', 'throw', 'tackle', 'prop', 'slam'], max: 0.34, limpRoll: 0.1, limpPitch: 0.05 };
 function reactHit(target, amount, dir, kind, guarded, attacker) {
   if (target.ko > 0 || target.down > 0) return;
   const heavy = REACT.heavy.includes(kind); const fw = fwdOf(target.heading); const d = dir && dir.lengthSq() > 0.001 ? dir : fw.clone().multiplyScalar(-1);
@@ -2362,7 +2363,7 @@ function reactHit(target, amount, dir, kind, guarded, attacker) {
 function bodyReact(f, dt) { // 매 프레임: 휘청임 + 절뚝임을 몸 기울기로 더한다
   let rx = 0; let rz = 0;
   if (f.stag) { const st = f.stag; st.t += dt; const k = st.t / st.dur; if (k >= 1 || f.down > 0 || f.ko > 0) f.stag = null; else { const w = st.amp * Math.exp(-3.2 * k) * Math.cos(k * 9); rx += st.lz * w; rz += -(st.lx + st.side) * w; } }
-  if (fxOn(f, 'limp') && f.down <= 0 && f.ko <= 0 && (f.speed || 0) > 0.3) { f.limpPh = (f.limpPh || 0) + dt * 7; const dip = Math.max(0, Math.sin(f.limpPh)) ** 2; rz += REACT.limpRoll * dip; rx += REACT.limpPitch * dip; } // 한쪽 다리에 실을 때마다 몸이 기운다
+  if (fxOn(f, 'limp') && f.down <= 0 && f.ko <= 0 && (f.speed || 0) > 0.3) { f.limpPh = (f.limpPh || 0) + dt * 7; const dip = Math.max(0, Math.sin(f.limpPh)) ** 2; const lk = f.actions.limpWalk ? REACT.limpAnim : 1; rz += REACT.limpRoll * dip * lk; rx += REACT.limpPitch * dip * lk; } // 절뚝이는 걸음 동작이 있으면 기울임은 약하게 // 한쪽 다리에 실을 때마다 몸이 기운다
   f.g.rotation.order = 'YXZ'; f.g.rotation.x += (rx - f.g.rotation.x) * Math.min(1, dt * 18); f.g.rotation.z += (rz - f.g.rotation.z) * Math.min(1, dt * 18);
 }
 // 🐛 버그 — 버그 방에 모여 있는 벌레. 약하고 느리며, 가까이 가면 문다. 잡으면 코인을 떨군다(각자 화면에서 따로 돈다)
@@ -2992,6 +2993,8 @@ function chooseAnim(f) {
   }
   if (f.isPlayer && held && f.actions.carry) { if (f.speed > 0.1) moveClip('carry', Math.min(f.speed, 1.6)); else playAnim(f, 'carry', { speed: 0, fade: 0.2 }); return; } // 가구를 들면 두 팔로 든 자세
   if (crouching) { if (f.speed > 0.1) moveClip('crouchWalk', f.speed); else playAnim(f, 'crouch', { fade: 0.25 }); return; }
+  if (f.speed > 0.1 && fxOn(f, 'limp') && f.actions.limpWalk) { moveClip('limpWalk', f.speed); return; } // 다리를 다치면 절뚝이는 걸음
+  if (f.speed <= 0.1 && fxOn(f, 'stun') && f.actions.stunned) { playAnim(f, 'stunned', { fade: 0.2 }); return; } // 경직: 어지러워 비틀거린다
   if (f.speed > 0.1 && f.gait) moveClip(f.gait === 'back' ? 'walk' : f.gait, f.speed);
   else if (f.speed > 0.1) moveClip(f.speed > 4 ? 'sprint' : f.speed > 2 ? 'jog' : 'walk', f.speed);
   else playAnim(f, f.isPlayer && gunState.held ? 'pIdle' : 'idle', { fade: 0.3 });
