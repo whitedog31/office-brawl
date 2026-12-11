@@ -59,6 +59,7 @@ function clean(b) {
     wpn: word(b.wpn, /^[a-z]+$/, 10) || 'fist', armor: num(b.armor, 0, 100),
     team: word(b.team, /^(red|blue)$/, 4) || '', // 팀전: 레드 / 블루 · 개인전은 빈 값
     org: word(b.org, /^[a-z]+$/, 10) || 'none', // 소속(피 색)
+    coins: Math.floor(num(b.coins, 0, 9999999)), // 가진 코인(이름표 표시)
   };
 }
 function cleanHit(b) {

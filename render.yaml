@@ -4,6 +4,7 @@ services:
     name: office-brawl
     runtime: node
     plan: free
+    autoDeployTrigger: commit   # main 에 push 하면 자동으로 새 판을 올린다
     buildCommand: echo "설치할 것 없음"
     startCommand: node server.mjs
     healthCheckPath: /
