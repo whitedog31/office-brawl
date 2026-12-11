@@ -1038,7 +1038,7 @@ const MX_PAIRS = [['Hips', 'Bip01_Pelvis', 'Spine'], ['Spine', 'Bip01_Spine', 'S
 const MX_CFG = { pairs: MX_PAIRS.map(([a, b, c]) => [mxn(a), b, c && mxn(c)]), pelvis: mxn('Hips'), leg: ['LeftUpLeg', 'LeftLeg', 'LeftFoot'].map(mxn), ball: ['LeftToeBase', 'RightToeBase'].map(mxn) };
 async function loadMixamo() {
   try {
-    const got = await Promise.all(Object.entries(MX_FILES).map(async ([k, n]) => [k, await new FBXLoader().loadAsync(`assets/anims/mixamo/${n}.fbx`)]));
+    const got = (await Promise.all(Object.entries(MX_FILES).map(async ([k, n]) => [k, await new FBXLoader().loadAsync(`assets/anims/mixamo/${n}.fbx`).catch(() => null)]))).filter((x) => x[1]); // 없는 파일은 건너뛴다
     const scene = got[0][1]; const hips = scene.getObjectByName(mxn('Hips')); if (!hips) throw new Error('뼈 이름이 다름');
     const rest = []; scene.traverse((o) => { if (o.isBone) rest.push(new THREE.QuaternionKeyframeTrack(`${o.name}.quaternion`, [0, 1], [...o.quaternion.toArray(), ...o.quaternion.toArray()]), new THREE.VectorKeyframeTrack(`${o.name}.position`, [0, 1], [...o.position.toArray(), ...o.position.toArray()])); });
     const h0 = hips.position.toArray(); const clips = {};
@@ -2041,7 +2041,7 @@ function updateGuard(f, dt) {
   const can = keys.has('g') && grd.v > 0 && grd.lock <= 0 && f.ko <= 0 && !aim.on && (act.guard || !busy(f));
   if (can && !act.guard) { act.cover.on = false; act.crouch = false; }
   act.guard = can;
-  if (act.guard) { grd.v -= GUARD.drain * dt; if (grd.v <= 0) breakGuard(f); }
+  if (act.guard) { if (grd.v <= 0) breakGuard(f); } // G 를 누르고 있는 동안은 계속 막는다 — 가드량은 맞아서 막을 때만 준다
   else if (grd.lock <= 0) grd.v = Math.min(grdMax(), grd.v + GUARD.regen * dt);
   { const moving = keys.has('w') || keys.has('a') || keys.has('s') || keys.has('d'); const sprint = moving && keys.has('shift') && !act.crouch;
     if (sprint) { sta.v = Math.max(0, sta.v - STA.sprint * dt); } // 달리면 준다
