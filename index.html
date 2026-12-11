@@ -86,7 +86,10 @@
   #me { position: fixed; right: 12px; bottom: 84px; width: 260px; background: rgba(20,24,34,.85); color: #fff;
     border-radius: 14px; padding: 10px 14px; font-size: 13px; pointer-events: none; }
   #me .bar { height: 12px; background: #3a3f4c; border-radius: 6px; overflow: hidden; margin: 5px 0 8px; }
-  #me .bar.sta { height: 7px; margin: -4px 0 8px; }
+  #me .bar.sta { height: 12px; }
+  #me .gauge { display: grid; grid-template-columns: 26px 1fr 76px; gap: 8px; align-items: center; margin: 5px 0; font-size: 13px; font-weight: 800; }
+  #me .gauge .bar { margin: 0; } #me .gauge b { color: #ff8a8a; } #me .gauge span { text-align: right; }
+  #me .gauge.sp b, #me .gauge.sp span { color: #7fd0ff; } #me .gauge.sp.low b, #me .gauge.sp.low span { color: #ff9a4d; } #me .bar.sta.low i { background: #ff9a4d; }
   #me .bar.sta i { background: #4dc3ff; }
   #me .bar.sta.lock i { background: #7a8496; }
   #me .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff5b5b, #ffd34d 60%, #5fd38d); }
@@ -149,9 +152,9 @@
 <div id="missions"></div>
 <canvas id="minimap" width="216" height="168"></canvas>
 <div id="panel"></div>
-<div id="me"><div>🧑‍💻 <span id="me-name">나</span> <span id="me-hp" style="float:right">100 / 100</span><span style="float:right;margin-right:10px;color:#ffd34d">💰 <span id="coins">0</span></span></div>
-  <div class="bar"><i id="me-bar" style="width:100%"></i></div>
-  <div class="bar sta" id="me-sta-wrap" title="스태미나"><i id="me-sta" style="width:100%"></i></div>
+<div id="me"><div>🧑‍💻 <span id="me-name">나</span> <span style="float:right;color:#ffd34d">💰 <span id="coins">0</span></span></div>
+  <div class="gauge"><b>HP</b><div class="bar"><i id="me-bar" style="width:100%"></i></div><span id="me-hp">100 / 100</span></div>
+  <div class="gauge sp" id="me-sta-row" title="기력(스태미나)"><b>SP</b><div class="bar sta" id="me-sta-wrap"><i id="me-sta" style="width:100%"></i></div><span id="me-sta-txt">100 / 100</span></div>
   <div class="ammo"><span id="wpn">✊</span> <span id="ammo">12 / 12</span> <span id="armor" style="font-size:14px;color:#9fd9b0"></span> <span id="reload" style="font-size:13px;color:#ffd34d"></span></div></div>
 <div id="prompt"></div>
 <div id="online"></div>
@@ -2804,6 +2807,7 @@ function updatePlayer(dt) {
   document.getElementById('me-bar').style.width = `${(f.hp / f.maxHp) * 100}%`;
   document.getElementById('me-sta').style.width = `${Math.min(100, (sta.v / staMax()) * 100)}%`;
   document.getElementById('me-sta-wrap').classList.toggle('lock', sta.lock > 0);
+  document.getElementById('me-sta-txt').textContent = `${Math.max(0, Math.round(sta.v))} / ${staMax()}`; { const low = sta.v < STA.combo; document.getElementById('me-sta-row').classList.toggle('low', low); document.getElementById('me-sta-wrap').classList.toggle('low', low); } // 콤보 한 번 값보다 적으면 주황
   crossEl.style.display = aim.on ? 'block' : 'none';
 }
 // 이번 프레임에 틀 동작을 정한다 (한 번만 도는 동작이 돌고 있으면 그대로 둔다)
