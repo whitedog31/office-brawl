@@ -1,0 +1,9 @@
+{
+  "name": "office-brawl",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "브라우저에서 도는 3D 사무실 난투 게임 시안 (Three.js · 같이 하기 서버 포함)",
+  "scripts": { "start": "node server.mjs" },
+  "engines": { "node": ">=18" }
+}
