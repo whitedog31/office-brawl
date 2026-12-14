@@ -40,7 +40,7 @@ let chats = [];           // 다음 전송 때 보낼 대화
 let gives = [];           // 다음 전송 때 보낼 코인 보내기
 let kills = [];           // 다음 전송 때 보낼 「누가 누구를 쓰러뜨림」
 const stats = new Map();  // id → { nick, kills, deaths, npc } · 서버를 끌 때까지 남는다(나간 사람 기록 포함)
-const statOf = (id) => { if (!stats.has(id)) stats.set(id, { nick: (players.get(id) || {}).nick || '손님', kills: 0, deaths: 0, npc: 0, quests: 0 }); return stats.get(id); };
+const statOf = (id) => { if (!stats.has(id)) stats.set(id, { id, nick: (players.get(id) || {}).nick || '손님', kills: 0, deaths: 0, npc: 0, quests: 0 }); return stats.get(id); };
 const lanUrls = () => Object.values(os.networkInterfaces()).flat().filter((a) => a && a.family === 'IPv4' && !a.internal).map((a) => `http://${a.address}:${PORT}/`);
 
 const num = (v, lo, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : 0);

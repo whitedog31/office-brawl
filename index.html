@@ -1855,7 +1855,20 @@ function cycleTarget() { const f = player; if (!f) return; const fw = fwdOf(cam.
   fighters.forEach((o) => { if (o !== f && !ally(f, o)) add(o); }); MP.others.forEach((o) => { if (o.g && !ally(f, o)) add(o); }); list.sort((x, y) => y[0] - x[0]);
   const i = list.findIndex((x) => x[1] === lockTgt); lockTgt = list.length && i < list.length - 1 ? list[i + 1][1] : null;
   if (lockTgt) { powText(lockTgt.g.position.clone().setY(2.5), '🎯 타깃', '#ff8a7a'); sfx('coin'); log(`🎯 타깃 고정 — ${(lockTgt.def && lockTgt.def.role) || (lockTgt.s && lockTgt.s.nick) || '상대'} · D 로 다음 상대`); } else log(list.length ? '🎯 타깃 자동 — 가장 가까운 상대를 친다' : '🎯 14m 안에 상대가 없다'); }
-function tickLock() { if (!lockTgt) return; if (!lockOk(lockTgt)) { lockTgt = null; return; } aimRing.tgt = lockTgt; aimRing.t = Math.max(aimRing.t, 0.8); }
+const lockEl = document.createElement('div'); lockEl.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:6;pointer-events:none;padding:6px 14px;border-radius:999px;background:rgba(12,16,26,.78);font-weight:800;font-size:14px;color:#dfe6f5;white-space:nowrap;border:2px solid #5a6276'; document.body.appendChild(lockEl); let lockTxt = '';
+const kbd = (t) => `<span style="display:inline-block;padding:0 7px;margin:0 3px;border-radius:5px;background:#f2f4f8;color:#111;font-weight:900">${t}</span>`;
+const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function lockChip() { const nm = lockTgt ? (lockTgt.def && lockTgt.def.role) || (lockTgt.s && lockTgt.s.nick) || '상대' : ''; const t = lockTgt ? `🎯 한 명만 노리는 중: <b style="color:#ff8a7a">${escH(nm)}</b> ${kbd('D')} 다음 상대 · 끝까지 넘기면 자동` : `🎯 노리는 상대: <b style="color:#8fe3a0">자동</b> (가장 가까운 상대) ${kbd('D')} 한 명 고정`; if (t === lockTxt) return; lockTxt = t; lockEl.innerHTML = t; lockEl.style.borderColor = lockTgt ? '#ff8a7a' : '#5a6276'; lockEl.style.display = myTeam() === 'cheer' ? 'none' : 'block'; }
+/* 📊 순위표(Tab 을 누르는 동안) — 쓰러뜨린 수 · 쓰러진 수 */
+const kdEl = document.createElement('div'); kdEl.id = 'kd'; kdEl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;display:none;pointer-events:none;min-width:460px;max-width:92vw;padding:16px 20px;border-radius:14px;background:rgba(10,14,24,.9);color:#eef2fb;font-size:15px;box-shadow:0 10px 40px rgba(0,0,0,.5)'; document.body.appendChild(kdEl); let kdTimer = 0;
+function kdRows() { const rows = []; const mine = PLAYER_DEF.role;
+  rows.push({ nick: mine, kills: myKO, deaths: stat.deaths, me: true }); /* 나: 이 화면에서 센 값(NPC 포함) */
+  (MP.stats || []).forEach((r) => { if (!r.id || r.id === MP.id || !MP.others.has(r.id)) return; rows.push({ nick: r.nick, kills: (r.kills || 0) + (r.npc || 0), deaths: r.deaths || 0 }); }); /* 지금 접속해 있는 다른 사람만 */
+  fighters.forEach((f) => { if (f.isPlayer || !f.def || f.def.crowd || f.def.bag) return; rows.push({ nick: f.def.role, kills: f.koCount || 0, deaths: f.deathCount || 0, bot: true }); });
+  rows.sort((a, b) => b.kills - a.kills || a.deaths - b.deaths || (b.me ? 1 : 0) - (a.me ? 1 : 0)); rows.forEach((r, i) => { r.rank = i + 1; }); const top = rows.slice(0, 12); const me = rows.find((r) => r.me); if (me && !top.includes(me)) top.push(me); return top; }
+function drawKD() { const c = 'padding:5px 10px;text-align:right'; kdEl.innerHTML = `<div style="font-weight:900;font-size:19px;margin-bottom:8px">📊 순위표 <span style="font-size:13px;font-weight:600;opacity:.65">쓰러뜨린 수가 많은 순 · Tab 을 떼면 닫힘</span></div><table style="width:100%;border-collapse:collapse"><tr style="opacity:.65;font-size:13px"><td style="${c};text-align:left">순위</td><td style="${c};text-align:left">이름</td><td style="${c}">쓰러뜨림(K)</td><td style="${c}">쓰러짐(D)</td></tr>${kdRows().map((r) => `<tr style="${r.me ? 'background:rgba(255,211,77,.18);font-weight:900;color:#ffd34d' : ''}"><td style="${c};text-align:left">${r.rank}</td><td style="${c};text-align:left;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escH(r.nick)}${r.me ? ' (나)' : r.bot ? ' <span style="opacity:.5;font-size:12px">봇</span>' : ''}</td><td style="${c}">${r.kills}</td><td style="${c}">${r.deaths}</td></tr>`).join('')}</table>`; }
+function showKD(on) { clearInterval(kdTimer); kdEl.style.display = on ? 'block' : 'none'; if (on) { drawKD(); kdTimer = setInterval(drawKD, 500); } }
+function tickLock() { lockChip(); if (!lockTgt) return; if (!lockOk(lockTgt)) { lockTgt = null; return; } aimRing.tgt = lockTgt; aimRing.t = Math.max(aimRing.t, 0.8); }
 function pickElem(id) { const e = ELEM[id]; if (!e) return; if (!elem.own[id]) { if (coins < e.cost) return; addCoins(-e.cost); elem.own[id] = 1; elem.on = id; log(`${e.icon} 「${e.name}」 원소를 배웠다`); } else elem.on = elem.on === id ? null : id; saveElem(); }
 function applyElem(target, attacker) { if (!attacker || !attacker.isPlayer || !elem.on || target.ko > 0) return; const e = ELEM[elem.on]; target.fx = target.fx || {};
   burst(target.g.position.clone().setY(1.2), e.color, 14, 3, 0.9); powText(target.g.position.clone().setY(2.45), `${e.icon} ${e.name}`, '#ffd9a0');
@@ -2019,7 +2032,7 @@ function updateProps(dt) {
 // ⌨ 조작법 창 — 키보드 그림 위에 키마다 하는 일을 색으로 나눠 보여 준다
 const KEYMAP = [ /* 한 키에 한 기능. 왼손으로 공격(A S · Q W), 오른손으로 이동(화살표) */
   [['Q', '왼발', 'atk'], ['W', '오른발', 'atk'], ['E', '변신 켜기 · 끄기', 'etc'], ['R', '장전', 'etc'], ['T', '동작 상점 · 보유 동작', 'etc'], ['Y', '코인 보내기', 'etc'], ['U', '변신 (E 와 같음)', 'etc'], ['I', '인벤토리 · 탈', 'etc'], ['O', '', ''], ['P', '이 조작법 창', 'etc']],
-  [['A', '왼손', 'atk'], ['S', '오른손', 'atk'], ['D', '타깃 전환', 'def'], ['F', '말 걸기 · 들기 / 던지기', 'etc'], ['G', '막기 (Shift 와 같음)', 'def'], ['H', '조작법 (P 와 같음)', 'etc'], ['J', '업데이트 내역', 'etc'], ['K', '훈련장 가기 · 나오기', 'etc'], ['L', '', ''], ['Enter', '대화', 'etc']],
+  [['A', '왼손', 'atk'], ['S', '오른손', 'atk'], ['D', '노리는 상대 바꾸기 (자동 ↔ 한 명 고정)', 'def'], ['Tab', '순위표 (누르는 동안)', 'etc'], ['F', '말 걸기 · 들기 / 던지기', 'etc'], ['G', '막기 (Shift 와 같음)', 'def'], ['H', '조작법 (P 와 같음)', 'etc'], ['J', '업데이트 내역', 'etc'], ['K', '훈련장 가기 · 나오기', 'etc'], ['L', '', ''], ['Enter', '대화', 'etc']],
   [['Shift', '막기 · 맞기 직전 = 패링 · Shift + ← / → = 피하기', 'def', 'w2'], ['Z', '엄폐', 'def'], ['X', '달리기 (누른 채 이동)', 'move'], ['C', '앉기', 'move'], ['V', '구르기', 'def'], ['B', '상점', 'etc'], ['N', '', ''], ['M', '', '']],
   [['Ctrl', '엎드리기', 'move', 'w2'], ['Space', '점프 · 공중에서 Q / W = 점프 발차기', 'move', 'w4'], ['↑ ← ↓ →', '이동', 'move', 'w2'], ['🖱 좌 / 우클릭', '왼손 / 오른손', 'atk', 'w2']],
 ];
@@ -2281,7 +2294,8 @@ function keyOf(e) {
 addEventListener('keydown', (e) => {
   if (creatorOpen() || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   const k = keyOf(e);
-  if (k === ' ' || (e.code || '').startsWith('Arrow') || k === 'prone') e.preventDefault();
+  if (k === ' ' || (e.code || '').startsWith('Arrow') || k === 'prone' || k === 'tab') e.preventDefault();
+  if (k === 'tab') { if (!e.repeat) showKD(true); return; }
   keys.add(k);
   if (e.repeat || !player) return;
   if (['a', 'd', 's', 'w'].includes(k) && player.atk && combo.last && !combo.last.dir && performance.now() - combo.last.t < CMD_LATE && !(player.atk.hi > 0) && !player.atk.hit) { const L = combo.last; combo.last = null; player.atk = null; player.atkCool = 0; combo.seq = combo.seq.slice(0, -1); combo.start = 0; combo.left = L.left; combo.follow = true; comboAttack(L.key); combo.follow = false; } /* 방향키를 공격 키보다 조금 늦게 눌러도 커맨드로 본다 */
@@ -2321,8 +2335,8 @@ function toggleAim() {
   aim.toggle = !aim.toggle; aim.on = aim.toggle;
   if (aim.on && !locked) { const r = canvas.requestPointerLock && canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); }
 }
-addEventListener('keyup', (e) => { const k = keyOf(e); keys.delete(k); if (k === 'x') firing = false; });
-addEventListener('blur', () => { keys.clear(); aim.on = false; aim.toggle = false; firing = false; });
+addEventListener('keyup', (e) => { const k = keyOf(e); if (k === 'tab') showKD(false); keys.delete(k); if (k === 'x') firing = false; });
+addEventListener('blur', () => { showKD(false); keys.clear(); aim.on = false; aim.toggle = false; firing = false; });
 const canvas = renderer.domElement;
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('mousedown', (e) => {
@@ -2493,10 +2507,10 @@ function interact() {
 // 자동 조준 대상: 거리 안 · 카메라 방향과의 각도(dot) 조건을 만족하는 가장 가까운 상대(NPC · 더미 · 접속자)
 function autoTarget(f, range, minDot) {
   if (f === player && lockTgt && lockOk(lockTgt)) return lockTgt; /* 고정한 타깃이 있으면 그쪽 */
-  const fw = fwdOf(cam.yaw); let best = null; let bd = range;
+  const fw = fwdOf(cam.yaw); let best = null; let bd = Infinity; const aw = minDot <= -1 ? 0.5 : 1.6; /* 거리 제한은 아래 d > range 에서 한다 — 예전에는 점수를 거리 한도와 견줘서, 화면 가운데에서 벗어난 가까운 상대가 빠졌다 */
   // 점수 = 거리 + 화면 가운데에서 벗어난 만큼. 방금 치던 상대는 조금 더 쳐준다(콤보 중 대상이 바뀌지 않게)
   const see = (o) => { const dx = o.g.position.x - f.g.position.x; const dz = o.g.position.z - f.g.position.z; const d = Math.hypot(dx, dz); if (d < 0.05 || d > range) return; const dot = (dx * fw.x + dz * fw.z) / d; if (dot < minDot) return;
-    const sc = d + (1 - dot) * 1.6 - (o === f.lastTgt && performance.now() - (f.lastTgtAt || 0) < 1800 ? 0.8 : 0); if (sc < bd) { bd = sc; best = o; } };
+    const sc = d + (1 - dot) * aw - (o === f.lastTgt && performance.now() - (f.lastTgtAt || 0) < 1800 ? 0.8 : 0); if (sc < bd) { bd = sc; best = o; } };
   fighters.forEach((o) => { if (o !== f && o.ko <= 0 && !ally(f, o)) see(o); });
   MP.others.forEach((o) => { if (o.g && !o.s.ko && !ally(f, o)) see(o); });
   return best;
@@ -2519,7 +2533,7 @@ function startAttack(f, type) {
   act.cover.on = false;
   if (f.isPlayer) {
     // 자동 조준: 3.2m 안의 가장 가까운 상대(카메라 뒤쪽만 아니면) 쪽으로 몸을 돌리고, 주먹이 안 닿는 거리면 닿을 만큼 다가서며 친다
-    const at = autoTarget(f, 3.2, -0.2);
+    const at = autoTarget(f, 3.2, -1); /* 주먹 · 발: 화면이 어디를 보든 3.2m 안의 가까운 상대 쪽으로 친다 */
     f.atk.face = cam.yaw; // 상대가 없으면 보는 쪽으로 — 몸은 한 번에 돌지 않고 빠르게 돌아간다
     if (at) {
       const dx = at.g.position.x - f.g.position.x; const dz = at.g.position.z - f.g.position.z; const d = Math.hypot(dx, dz);
@@ -2610,7 +2624,7 @@ function damage(target, amount, dir, attacker, kind = '') {
     if (target.isPlayer) loseCoins();
     { const kt = attacker ? teamOf(attacker) : target.isPlayer && target.lastHitBy ? teamOf(MP.others.get(target.lastHitBy)) : ''; if (kt && kt !== teamOf(target)) { MODE.score[kt] += 1; updateScore(); } } // 팀 점수
     if (!target.isPlayer && !(target.def && target.def.bag)) { const dxr = diagnosis(target); powText(target.g.position.clone().setY(2.5), `🚑 ${dxr.list[0]} · 전치 ${dxr.w}주입니다`, '#ff6a5a'); }
-    if (target.isPlayer) showDead();
+    target.deathCount = (target.deathCount || 0) + 1; if (target.isPlayer) showDead();
     playAnim(target, 'death', { once: true, fade: 0.1, force: true });
     if (target.isPlayer) { stat.deaths += 1; toggleShop(false); reportEvent('death', target.lastHitBy); target.lastHitBy = ''; }
     if (attacker && attacker.isPlayer && target.def.npc) { questCount('ko'); questCount('target', target.def.role); if (target.def.flee) questCount('flee'); }
@@ -2747,7 +2761,7 @@ function tickFade() { if (!player || (fadeTick++ % 3)) return; const to = _fdA.c
   faded.forEach((m0, o) => { if (hit.has(o)) return; o.material.dispose(); o.material = m0; faded.delete(o); }); }
 /* 📰 업데이트 내역 */
 const NEWS = [
-  ['12/14 · 최신', ['옆 피하기를 크게 빠지는 동작으로 교체(약 1.8m 옆으로 발을 디뎌 빠짐)', '피하는 동안 방향키로 미끄러지던 문제 수정 · 피하기 성공 때 슬로모션과 「피했다!」', '커맨드 인식 개선: 치는 도중 넣은 방향 커맨드가 그대로 나감 · 타격 직후 바로 이어짐 · 방향키를 조금 늦게 눌러도 인정', '이동 = 화살표 · Shift 막기(Shift + ← / → 피하기) · Ctrl 엎드리기 · X 달리기', '공격 키를 연타해도 마지막 입력 하나만 기억', '맞은 자리에 붉은 멍 · 핏자국 · 바닥 핏방울 · 쓰러지면 「전치 N주입니다」 진단', '카메라를 가리는 벽 · 물건 반투명', '1:1 대결 링 + 관중 · 훈련장(K) + 샌드백 · 이 업데이트 내역 창(J)']],
+  ['12/14 · 최신', ['자동 조준 수정: 화면을 돌려도 가까운 상대 쪽으로 침', 'Tab 을 누르는 동안 순위표(쓰러뜨림 · 쓰러짐) 표시', '화면 아래에 지금 노리는 상대(자동 / 한 명 고정)와 바꾸는 키(D)를 항상 표시', '옆 피하기를 크게 빠지는 동작으로 교체(약 1.8m 옆으로 발을 디뎌 빠짐)', '피하는 동안 방향키로 미끄러지던 문제 수정 · 피하기 성공 때 슬로모션과 「피했다!」', '커맨드 인식 개선: 치는 도중 넣은 방향 커맨드가 그대로 나감 · 타격 직후 바로 이어짐 · 방향키를 조금 늦게 눌러도 인정', '이동 = 화살표 · Shift 막기(Shift + ← / → 피하기) · Ctrl 엎드리기 · X 달리기', '공격 키를 연타해도 마지막 입력 하나만 기억', '맞은 자리에 붉은 멍 · 핏자국 · 바닥 핏방울 · 쓰러지면 「전치 N주입니다」 진단', '카메라를 가리는 벽 · 물건 반투명', '1:1 대결 링 + 관중 · 훈련장(K) + 샌드백 · 이 업데이트 내역 창(J)']],
   ['12/14', ['훅 · 어퍼컷 등에서 캐릭터가 사라지던 문제 수정', 'NPC 도 막기 사용 · 막으며 받는 동작 4종(가운데 · 몸통 · 좌 · 우)', '탈 8종 · 1:1 대결 모드(선수 2명 + 응원) · 응원 액션 4종', '방향 커맨드 17종 · 머리 위 커맨드 표시 · 타깃 전환(D) · 변신 5종 · 벽 너머 타격 차단', '동작별 강화(피해 · 속도 · 밀어내기 · 사거리 5단계) · 동작 상점 68개와 미리보기', '시작 로딩 줄임 · 그림자 최적화 · Poly Haven 가림막 · 모니터', '복싱 전용 · Mixamo 동작 원본 그대로 · 위빙 · 밟기 · 조르기 · 메치기 · 크리티컬']],
   ['12/11', ['맞는 동작 다양화 · 다리 부상 때 절뚝임 · 부위별 부상(전치 n주)', '가드 자세와 가드 게이지(HP · SP · GD 세 줄)', '옷장: 악세서리 13종 · 다른 접속자에게도 보임', '격투 스타일 · 스킬 트리 · 기력 · 상태 이상 · 날아차기', '팀전(레드 대 블루 · 봇 투입) · 방 나누기 · 피하기 / 패링 / 카운터', '오피스 난투 첫 공개 — 화면 · 같이 하기 서버']],
 ];
