@@ -1601,16 +1601,22 @@ const COMBOS = { // [키 순서, 마지막 타 종류, 피해 배수, 이름, �
 const LAUNCH = ['round', 'spin', 'fly']; // 맞으면 날아가 쓰러지는 발차기
 const ANIM_KIND = { roundM: 'round', sideM: 'side', kneeM: 'knee', kickL: 'round', spin: 'spin', fly: 'fly', side: 'side', crescent: 'side', knee: 'knee', upper: 'upper', body: 'body', elbow: 'elbow', headbutt: 'headbutt' };
 let nextAnim = null; // 다음 공격에 쓸 동작(콤보 · 앉아 공격 · 날아차기)
-const combo = { seq: '', t: 0, next: null, chain: false, jn: 0 };
+const combo = { seq: '', t: 0, q: [], chain: false, jn: 0, get next() { return this.q.length ? this.q[0].k : null; }, set next(v) { this.q = v ? [{ k: v, left: this.left }] : []; } }; // q = 치는 도중 눌러 둔 키(3개까지 순서대로)
+const queueKey = (k) => { if (combo.q.length < 3) combo.q.push({ k, left: combo.left }); };
 // 공격 중에 누른 키는 기억해 두었다가(선입력) 타격 직후 남은 동작을 끊고 바로 다음 타로 잇는다 → J J 가 잽 · 잽으로 빠르게 나간다
+// 이어 치기 속도 — 콤보 순서를 타고 있으면 맞힌 뒤 곧바로(flowAt), 그 밖의 기본기 연타는 동작이 거의 끝난 뒤(basicAt)에 최소 간격(gap, 초)을 두고 나간다
+const CHAIN = { keep: 2.2, flowAt: 0.1, basicAt: 0.88, gap: { j: 0.48, k: 0.58, l: 0.75 } };
+const comboFlow = (k) => { const cand = (combo.seq + k).slice(-4); // 지금까지 누른 순서 + 이번 키가 어떤 콤보의 앞부분(2타 이상)과 맞는가
+  return (COMBOS[profile.style] || COMBOS.boxing).some((c) => { for (let n = Math.min(cand.length, c[0].length); n >= 2; n--) if (cand.endsWith(c[0].slice(0, n))) return true; return false; }); };
 function comboAttack(key, left) { // key: j = 왼손 · k = 오른손 · l = 발(left 가 참이면 왼발)
   if (player && inLounge(player.g.position)) { peaceMsg(); return; }
   if (key === 'l' && left !== undefined) combo.left = !!left;
   const f = player; if (!f) return;
-  if (f.atk && !held && !aim.on) { combo.next = key; return; }
+  if (f.atk && !held && !aim.on) { queueKey(key); return; }
   if (busy(f) || f.atkCool > 0 || held || aim.on) { startAttack(f, key === 'j' ? null : key === 'k' ? 'hook' : 'kick'); return; } // 점프 공격 등 원래 처리
-  const now = performance.now() / 1000; if (now - combo.t > 1.5) { combo.seq = ''; combo.jn = 0; }
-  combo.chain = combo.seq.length > 0; // 이어 치는 타는 더 빠르게
+  const now = performance.now() / 1000; if (now - combo.t > CHAIN.keep) { combo.seq = ''; combo.jn = 0; } // 이 시간 안에 이어 눌러야 같은 콤보로 본다
+  if (!combo.flow && now - (combo.start || 0) < (CHAIN.gap[combo.lastKey] || 0)) { queueKey(key); return; } // 기본기 연타: 최소 간격이 지나야 다음 타(눌러 둔 키는 기억해 둔다)
+  combo.chain = !!combo.flow; combo.flow = false; combo.start = now; combo.lastKey = key; // 콤보로 이어지는 타만 빠르고 부드럽게 잇는다
   combo.seq = (combo.seq + key).slice(-4); combo.t = now;
   combo.jn = key === 'j' ? combo.jn + 1 : 0;
   let type = key === 'j' ? 'jab' : key === 'k' ? (myStyle().throw || combo.seq.endsWith('kk') ? 'hook' : 'cross') : 'kick'; // J = 왼손 잽 · K = 오른손 스트레이트(K K = 훅 · 레슬링은 메치기)
@@ -1621,9 +1627,9 @@ function comboAttack(key, left) { // key: j = 왼손 · k = 오른손 · l = 발
   const low = act.crouch && !hit && useSta(STA.special, '앉아 공격'); if (low) { type = key === 'l' ? 'kick' : key === 'j' ? 'jab' : 'hook'; act.crouch = false; } // 앉아서 공격: J = 바디 샷 · K = 어퍼컷 · 발 = 하단 쓸기
   const fly = key === 'l' && !hit && !low && f.gait === 'sprint' && f.vy === 0 && useSta(STA.fly, '날아차기'); // 달리다 발 = 날아차기
   nextAnim = hit ? hit[4] : low ? (key === 'l' ? null : key === 'j' ? 'body' : 'upper') : fly ? 'fly' : null;
-  startAttack(f, type); nextAnim = null;
+  startAttack(f, type); nextAnim = null; combo.follow = false;
   if (!f.atk) return;
-  if (hit) { f.atk.mul = hit[2]; f.atk.cname = hit[1] === 'kick' && key === 'l' ? `${hit[3]} · ${left ? '왼발' : '오른발'}` : hit[3]; f.atk.combo = true; }
+  if (hit) { f.atk.mul = hit[2]; f.atk.cname = hit[1] === 'kick' && key === 'l' ? `${hit[3]} · ${combo.left ? '왼발' : '오른발'}` : hit[3]; f.atk.combo = true; }
   else if (low) { f.atk.mul = key === 'l' ? 1.25 : key === 'j' ? 1.15 : 1.3; f.atk.cname = key === 'l' ? '하단 쓸기' : key === 'j' ? '바디 샷' : '어퍼컷'; if (key === 'l') f.atk.kind = 'sweep'; }
   else if (fly) { f.atk.mul = 1.6; f.atk.cname = '날아차기'; f.kb = { dir: fwdOf(f.heading), t: 0.3, v: 8.5 }; }
   else if (combo.seq.endsWith('jj')) { f.atk.mul = 1.1; f.atk.cname = '더블 잽'; }
@@ -1634,10 +1640,14 @@ function comboAttack(key, left) { // key: j = 왼손 · k = 오른손 · l = 발
 // 타격이 들어간 직후(동작의 15% 뒤)부터 다음 타로 끊어 잇는다. 무기는 쉬는 시간이 있어 끊어 잇지 못한다
 function updateCombo(f) {
   if (!combo.next) return;
-  if (!f.atk) { if (performance.now() / 1000 - combo.t > 1.5) combo.next = null; return; }
-  if (!f.atk.hit || onceProgress(f) < ATK[f.atk.type].hitAt + 0.04 || WEAPONS[inv.equip].cd) return; // 맞힌 직후 바로 다음 타로 넘어간다
-  const k = combo.next; combo.next = null; f.atk = null; f.atkCool = 0;
-  comboAttack(k);
+  const now = performance.now() / 1000;
+  if (!f.atk) { if (now - combo.t > CHAIN.keep) { combo.q = []; return; } if (busy(f) || now - (combo.start || 0) < (CHAIN.gap[combo.lastKey] || 0)) return; const e0 = combo.q.shift(); combo.left = e0.left; combo.follow = true; comboAttack(e0.k); return; } // 동작이 끝났으면 최소 간격 뒤에 나간다
+  if (WEAPONS[inv.equip].cd) return;
+  const flow = comboFlow(combo.next); const pr = onceProgress(f);
+  if (flow ? (!f.atk.hit || pr < ATK[f.atk.type].hitAt + CHAIN.flowAt) : pr < CHAIN.basicAt) return; // 콤보 = 맞힌 뒤 곧바로 · 기본기 = 동작이 거의 끝난 뒤
+  if (!flow && now - (combo.start || 0) < (CHAIN.gap[combo.lastKey] || 0)) return;
+  const e = combo.q.shift(); combo.left = e.left; f.atk = null; f.atkCool = 0; combo.flow = flow; combo.follow = true; // 이어 치는 타는 앞 동작과 0.2초 섞어 넘어간다
+  comboAttack(e.k);
 }
 
 // 스타일마다 공격 키가 하는 일
@@ -2195,7 +2205,7 @@ function startAttack(f, type) {
   const sw = (wp && wp.spd ? wp.spd : 1) * (st ? (kick ? st.kspd * (1 + eff('kspd')) : st.pspd * (1 + eff('pspd'))) : 1) * (f.isPlayer && combo.chain ? 1.15 : 1);
   let an = type; // 내 캐릭터: 콤보 · 특수 동작 > 스타일 기본 동작 > 공통 동작. 무기를 들면 공통 동작
   if (f.isPlayer) { const left = kick && combo.left; const sa = (st && st.a) || {}; an = nextAnim || (kick ? (left ? sa.kickL || 'kickL' : sa.kick || 'kick') : (wp && wp.mul > 1 ? type : sa[type] || type)); if (kick) an = footAnim(an, combo.left); if (!f.actions[an]) an = ANIM_FB[an] && f.actions[ANIM_FB[an]] ? ANIM_FB[an] : type; f.atk.anim = an; }
-  playAnim(f, an, { once: true, fade: f.isPlayer && combo.chain ? 0.14 : 0.1, speed: (MX_TRIM[an] ? 1 : 1.15) * sw, force: true });
+  playAnim(f, an, { once: true, fade: f.isPlayer && (combo.chain || combo.follow) ? 0.2 : 0.1, speed: (MX_TRIM[an] ? 1 : 1.15) * sw, force: true });
   const cd = kick ? 0.35 : (wp && wp.cd) || 0; // 발차기 · 무기는 휘두른 뒤 쉬는 시간이 있다
   if (f.isPlayer && cd) f.atkCool = f.actions[an].getClip().duration / ((MX_TRIM[an] ? 1 : 1.15) * sw) + cd;
 }
@@ -3625,7 +3635,7 @@ else { document.getElementById('loading').style.display = 'none'; openCreator(fa
   window.__ready = true;
 })();
 applyOpt(); // 저장된 옵션(화질 · 소리) 적용
-window.__debug = { GUARD_POSE, footAnim, WEAR, wear, buyWear, toggleWear, setWear, wearIds, weeksOf, injWeeks, INJ, injured, addInjury, healInjury, aimRing, FIST, setupFist, autoTarget, REACT, reactHit, grd, grdMax, FX, applyFx, fxOn, sta, STA, staMax, staPacks, useSta, LIB, QUEST_SPOT, props, phStatic, startDodge, DODGE, PARRY, SKILL_TREE, STYLES, COMBOS, eff, skill, skillLv, learnSkill, REGEN, moveRegen, ATK, profile, get pnlTab() { return pnlTab; }, set pnlTab(v) { pnlTab = v; }, showPnl, get pnlKind() { return pnlKind; }, get counterUntil() { return counterUntil; }, set guardAt(v) { guardAt = v; }, displayName, loseCoins, DEATH_TAX, OPT, toggleOptions, optOpen, overlayOpen, inLounge, ORGS, orgOf, FLEE, QUEST_KINDS, questCount, bugs, BUG, hitBugs, startEmote, nearSpot, SPOT, ROOM, NPC_AI, inOffice, get emote() { return emote; }, emoteCd, MODE, teamOf, ally, applyMode, openMode, updateNpc, sfx, SFX, knockProp, autoTarget, drops, dropCoins, comboAttack, combo, COMBOS, respawnNow, get deadAt() { return deadAt; }, props, grabOrThrow, get held() { return held; }, STYLES, FXS, toggleKeys, LIB, moveRegen, quest, questTalk, QUEST_SPOT, giveCoins, get coins() { return coins; }, addCoins, buy, SHOP, stat, toggleShop, refreshBoards, sta, GUARD, damage, say, inv, equip, nearItem, ITEM_SPOTS, heldMeshes, myVest, MP, profile, healPacks, REGEN, get reserve() { return reserve; }, nearAmmo, nearMirror, openCreator, MOVE, camera, get player() { return player; }, fighters, tickets, aim, cam, keys, act, colliders, gunState, GUN_TILT, GUN_SPOT, findCover, toggleCover, toggleCrouch, startRoll, groundAt, vaultTarget, jumpOrVault, startSlide, interact, startAttack, startReload, shoot, playAnim, busy };
+window.__debug = { CHAIN, comboFlow, updateCombo, GUARD_POSE, footAnim, WEAR, wear, buyWear, toggleWear, setWear, wearIds, weeksOf, injWeeks, INJ, injured, addInjury, healInjury, aimRing, FIST, setupFist, autoTarget, REACT, reactHit, grd, grdMax, FX, applyFx, fxOn, sta, STA, staMax, staPacks, useSta, LIB, QUEST_SPOT, props, phStatic, startDodge, DODGE, PARRY, SKILL_TREE, STYLES, COMBOS, eff, skill, skillLv, learnSkill, REGEN, moveRegen, ATK, profile, get pnlTab() { return pnlTab; }, set pnlTab(v) { pnlTab = v; }, showPnl, get pnlKind() { return pnlKind; }, get counterUntil() { return counterUntil; }, set guardAt(v) { guardAt = v; }, displayName, loseCoins, DEATH_TAX, OPT, toggleOptions, optOpen, overlayOpen, inLounge, ORGS, orgOf, FLEE, QUEST_KINDS, questCount, bugs, BUG, hitBugs, startEmote, nearSpot, SPOT, ROOM, NPC_AI, inOffice, get emote() { return emote; }, emoteCd, MODE, teamOf, ally, applyMode, openMode, updateNpc, sfx, SFX, knockProp, autoTarget, drops, dropCoins, comboAttack, combo, COMBOS, respawnNow, get deadAt() { return deadAt; }, props, grabOrThrow, get held() { return held; }, STYLES, FXS, toggleKeys, LIB, moveRegen, quest, questTalk, QUEST_SPOT, giveCoins, get coins() { return coins; }, addCoins, buy, SHOP, stat, toggleShop, refreshBoards, sta, GUARD, damage, say, inv, equip, nearItem, ITEM_SPOTS, heldMeshes, myVest, MP, profile, healPacks, REGEN, get reserve() { return reserve; }, nearAmmo, nearMirror, openCreator, MOVE, camera, get player() { return player; }, fighters, tickets, aim, cam, keys, act, colliders, gunState, GUN_TILT, GUN_SPOT, findCover, toggleCover, toggleCrouch, startRoll, groundAt, vaultTarget, jumpOrVault, startSlide, interact, startAttack, startReload, shoot, playAnim, busy };
 animate();
 </script>
 </body>
