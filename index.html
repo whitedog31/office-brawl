@@ -1087,7 +1087,7 @@ async function loadMixamo() {
 function addMixamo(obj, clips, full) {
   const mx = LIB.mx; if (!mx) return;
   try {
-    const rig = makeRig(mx, obj);
+    const rig = makeRig(mx, obj); obj.userData.mxRig = rig; /* 나중에 받는 동작(loadMotion)도 같은 대응표를 쓴다 — 게임 도중 다시 만들면 골반 높이가 틀어진다 */
     Object.entries(mx.clips).forEach(([k, c]) => { if (!full && !MX_BASE[k]) return; let out = retarget(mx, c, rig); const tr = MX_TRIM[k]; let off = 0;
       if (tr && MX_CUT && tr[1]) { const [, dur, at] = tr; const start = Math.max(0, (c.userData.peak || 0) - at * dur); const end = Math.min(out.duration, start + dur);
         if (end - start > 0.2) { out = THREE.AnimationUtils.subclip(out, k, Math.round(start * 30), Math.round(end * 30), 30); off = start; } }
@@ -1111,7 +1111,7 @@ function loadMotion(key, file, limb) {
       const m = limb === 'foot' ? Math.max(...['LeftFoot', 'RightFoot'].map((n) => mx.W(n).y + 0.5 * far(n, h))) : limb === 'head' ? far('Head', h) : Math.max(far('LeftHand', h), far('RightHand', h));
       ext.push(Number(m.toFixed(3))); if (m > best) { best = m; bt = t; } }
     a.stop(); mx.mixer.uncacheAction(c);
-    const rig = player.mxRig || (player.mxRig = makeRig(mx, player.model)); const out = retarget(mx, c, rig); out.name = key; out.userData = { root: c.userData.root, off: 0, peak: bt, ext };
+    const rig = player.model.userData.mxRig || player.mxRig || (player.mxRig = makeRig(mx, player.model)); const out = retarget(mx, c, rig); out.name = key; out.userData = { root: c.userData.root, off: 0, peak: bt, ext };
     player.actions[key] = player.mixer.clipAction(out); return true; }).catch((e) => { console.warn('동작 받기 실패', file, e); delete motionJobs[key]; return false; });
   return motionJobs[key];
 }
@@ -2371,6 +2371,8 @@ function updateGuard(f, dt) {
     if (sprint) { sta.v = Math.max(0, sta.v - STA.sprint * dt); } // 달리면 준다
     else if (!f.atk) sta.v = Math.min(staMax(), sta.v + (moving ? STA.regenMove : STA.regenIdle) * (injured(f, 'body') ? INJ.parts.body.regen : 1) * dt); } // 가만히 쉬면 빨리 찬다
 }
+const NPC_GUARD = { chance: 0.35, bot: 0.5, block: 0.6, streak: 3, rest: 2500 }; /* NPC 막기: 확률(봇은 더 자주) · 줄이는 피해 비율 · 연속 3번 막으면 2.5초 동안 못 막는다 */
+const npcCanGuard = (o) => !!o && !o.isPlayer && !o.s && !!o.def && !o.def.flee && !o.frozenNoGuard && o.ko <= 0 && !(o.down > 0) && !o.atk && !o.held && !(o.fx && (o.fx.stun > 0 || o.fx.fear > 0)) && !(o.gTired > performance.now());
 function guardFx(f) { // 막았다는 표시: 손 앞에서 파란 불꽃 + 고리, 화면이 짧게 멈칫한다
   const fw = fwdOf(f.heading); const pos = f.g.position.clone().add(v3(fw.x * 0.4, 1.45, fw.z * 0.4));
   burst(pos, 0x9fe0ff, 16, 3.6, 1.1); const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x4dc3ff, transparent: true, toneMapped: false, depthWrite: false })); m.position.copy(pos); m.lookAt(camera.position); m.scale.setScalar(0.8); scene.add(m); rings.push({ m, t: 0 });
@@ -2453,7 +2455,7 @@ function startAttack(f, type) {
     f.atk.face = cam.yaw; // 상대가 없으면 보는 쪽으로 — 몸은 한 번에 돌지 않고 빠르게 돌아간다
     if (at) {
       const dx = at.g.position.x - f.g.position.x; const dz = at.g.position.z - f.g.position.z; const d = Math.hypot(dx, dz);
-      f.atk.tgt = at; f.atk.face = Math.atan2(dx, dz); f.lastTgt = at; f.lastTgtAt = performance.now(); aimRing.tgt = at; aimRing.t = 1.2;
+      f.atk.tgt = at; f.atk.face = Math.atan2(dx, dz); f.lastTgt = at; f.lastTgtAt = performance.now(); if (npcCanGuard(at) && Math.random() < (window.__npcGuard !== undefined ? window.__npcGuard : at.def.bot ? NPC_GUARD.bot : NPC_GUARD.chance)) { at.willGuard = performance.now() + (window.__slowTest ? 20000 : 5000); if (at.actions.gStance && !(at.hitT > 0)) playAnim(at, 'gStance', { fade: 0.12 }); } /* 내가 치기 시작하면 상대가 막을지 정하고 막기 자세를 올린다 */ aimRing.tgt = at; aimRing.t = 1.2;
       const reach = ATK[type].reach + (type === 'kick' ? myStyle().reach : WEAPONS[inv.equip].reach || 0);
       const gap = d - reach * 0.8;
       /* 맞히려고 몸을 끌어다 붙이지 않는다 — 이동은 동작에 든 스텝만큼만 */
@@ -2506,6 +2508,15 @@ function damage(target, amount, dir, attacker, kind = '') {
       const gk = LAUNCH.includes(kind) || blocked >= 12 ? 'guardBreak' : ['kick', 'side', 'knee', 'body', 'round', 'sweep'].includes(kind) ? 'gHitBody' : kind === 'hook' ? (side > 0 ? 'gHitL' : 'gHitR') : 'gHit';
       if (target.actions[gk]) { playAnim(target, gk, { once: true, fade: 0.08, force: true, speed: gk === 'gHitBody' ? 2.2 : 1.3 }); target.lastGuardHit = gk; /* 몸통 막기는 원본이 3.4초라 조금 빠르게 */ } }
     if (grd.v <= 0) breakGuard(target);
+  }
+  if (!target.isPlayer && npcCanGuard(target) && !wasDown && kind !== 'throw' && !LAUNCH.includes(kind) && !crit && dir.dot(fwdOf(target.heading)) < 0.3) { /* 🛡 NPC 도 막는다 — 앞에서 온 공격만 · 날려 버리는 발차기와 크리티컬은 못 막는다 */
+    const now = performance.now(); const will = attacker && attacker.isPlayer ? target.willGuard > now : Math.random() < NPC_GUARD.chance; target.willGuard = 0;
+    if (will) { const blocked = amount * NPC_GUARD.block; amount = Math.max(1, Math.round(amount - blocked)); guarded = true; target.gStreak = (target.gStreak || 0) + 1; if (target.gStreak >= NPC_GUARD.streak) { target.gTired = now + NPC_GUARD.rest; target.gStreak = 0; }
+      powText(target.g.position.clone().add(v3(0, 1.9, 0)), '막음!', '#4dc3ff'); sfx('guard'); guardFx(target);
+      const side = attacker ? rightOf(target.heading).dot(_p1.set(attacker.g.position.x - target.g.position.x, 0, attacker.g.position.z - target.g.position.z)) : 0;
+      const gk = blocked >= 12 ? 'guardBreak' : ['kick', 'side', 'knee', 'body', 'round', 'sweep'].includes(kind) ? 'gHitBody' : kind === 'hook' ? (side > 0 ? 'gHitL' : 'gHitR') : 'gHit';
+      if (target.actions[gk]) { const ga = playAnim(target, gk, { once: true, fade: 0.08, force: true, speed: gk === 'gHitBody' ? 2.2 : 1.3 }); target.hitT = Math.max(target.hitT || 0, Math.min(1.2, ga.getClip().duration / (gk === 'gHitBody' ? 2.2 : 1.3) - 0.1)); target.lastGuardHit = gk; } }
+    else target.gStreak = 0;
   }
   if (target.isPlayer && inv.armor > 0) {
     const ab = Math.min(inv.armor, amount * ARMOR.absorb);
@@ -3987,7 +3998,7 @@ else { document.getElementById('loading').style.display = 'none'; openCreator(fa
   trimShadows(); window.__ready = true;
 })();
 applyOpt(); // 저장된 옵션(화질 · 소리) 적용
-window.__debug = { MODE, cheer, WEAR, wear, buyWear, toggleWear, setWear, wearIds, ally, SLOT_DEF, fmtCmd, parseCmd, cycleTarget, get lockTgt() { return lockTgt; }, wallBetween, colliders, WEAVE, THREE, FORMS, form, buyForm, toggleForm, applyForm, formOn, damage, UPG, upLv, upCost, upgradeMotion, addCoins, renderer, scene, trimShadows, MOTION, SLOTS, ms, owns, buyMotion, setSlot, setCmd, cmdOf, loadMotion, motionJobs, MOVES, moveState, knows, ELEM, elem, applyElem, footKey, LIB, ROOT_ON, rootAt, GRAB, CRIT, startHold, endHold, breakGuard, guardFx, get hold() { return hold; }, set forceCrit(v) { CRIT.chance = v ? 1 : 0.12; }, STYLE_FLOW, chainGap, chainAt, TIER, atkTier, skill, get hitTier() { return hitTier; }, GROUND, groundTarget, WEAVE, lastPress, CHAIN, comboFlow, updateCombo, GUARD_POSE, footAnim, WEAR, wear, buyWear, toggleWear, setWear, wearIds, weeksOf, injWeeks, INJ, injured, addInjury, healInjury, aimRing, FIST, setupFist, autoTarget, REACT, reactHit, grd, grdMax, FX, applyFx, fxOn, sta, STA, staMax, staPacks, useSta, LIB, QUEST_SPOT, props, phStatic, startDodge, DODGE, PARRY, SKILL_TREE, STYLES, COMBOS, eff, skill, skillLv, learnSkill, REGEN, moveRegen, ATK, profile, get pnlTab() { return pnlTab; }, set pnlTab(v) { pnlTab = v; }, showPnl, get pnlKind() { return pnlKind; }, get counterUntil() { return counterUntil; }, set guardAt(v) { guardAt = v; }, displayName, loseCoins, DEATH_TAX, OPT, toggleOptions, optOpen, overlayOpen, inLounge, ORGS, orgOf, FLEE, QUEST_KINDS, questCount, bugs, BUG, hitBugs, startEmote, nearSpot, SPOT, ROOM, NPC_AI, inOffice, get emote() { return emote; }, emoteCd, MODE, teamOf, ally, applyMode, openMode, updateNpc, sfx, SFX, knockProp, autoTarget, drops, dropCoins, comboAttack, combo, COMBOS, respawnNow, get deadAt() { return deadAt; }, props, grabOrThrow, get held() { return held; }, STYLES, FXS, toggleKeys, LIB, moveRegen, quest, questTalk, QUEST_SPOT, giveCoins, get coins() { return coins; }, addCoins, buy, SHOP, stat, toggleShop, refreshBoards, sta, GUARD, damage, say, inv, equip, nearItem, ITEM_SPOTS, heldMeshes, myVest, MP, profile, healPacks, REGEN, get reserve() { return reserve; }, nearAmmo, nearMirror, openCreator, MOVE, camera, get player() { return player; }, fighters, tickets, aim, cam, keys, act, colliders, gunState, GUN_TILT, GUN_SPOT, findCover, toggleCover, toggleCrouch, startRoll, groundAt, vaultTarget, jumpOrVault, startSlide, interact, startAttack, startReload, shoot, playAnim, busy };
+window.__debug = { NPC_GUARD, npcCanGuard, MODE, cheer, WEAR, wear, buyWear, toggleWear, setWear, wearIds, ally, SLOT_DEF, fmtCmd, parseCmd, cycleTarget, get lockTgt() { return lockTgt; }, wallBetween, colliders, WEAVE, THREE, FORMS, form, buyForm, toggleForm, applyForm, formOn, damage, UPG, upLv, upCost, upgradeMotion, addCoins, renderer, scene, trimShadows, MOTION, SLOTS, ms, owns, buyMotion, setSlot, setCmd, cmdOf, loadMotion, motionJobs, MOVES, moveState, knows, ELEM, elem, applyElem, footKey, LIB, ROOT_ON, rootAt, GRAB, CRIT, startHold, endHold, breakGuard, guardFx, get hold() { return hold; }, set forceCrit(v) { CRIT.chance = v ? 1 : 0.12; }, STYLE_FLOW, chainGap, chainAt, TIER, atkTier, skill, get hitTier() { return hitTier; }, GROUND, groundTarget, WEAVE, lastPress, CHAIN, comboFlow, updateCombo, GUARD_POSE, footAnim, WEAR, wear, buyWear, toggleWear, setWear, wearIds, weeksOf, injWeeks, INJ, injured, addInjury, healInjury, aimRing, FIST, setupFist, autoTarget, REACT, reactHit, grd, grdMax, FX, applyFx, fxOn, sta, STA, staMax, staPacks, useSta, LIB, QUEST_SPOT, props, phStatic, startDodge, DODGE, PARRY, SKILL_TREE, STYLES, COMBOS, eff, skill, skillLv, learnSkill, REGEN, moveRegen, ATK, profile, get pnlTab() { return pnlTab; }, set pnlTab(v) { pnlTab = v; }, showPnl, get pnlKind() { return pnlKind; }, get counterUntil() { return counterUntil; }, set guardAt(v) { guardAt = v; }, displayName, loseCoins, DEATH_TAX, OPT, toggleOptions, optOpen, overlayOpen, inLounge, ORGS, orgOf, FLEE, QUEST_KINDS, questCount, bugs, BUG, hitBugs, startEmote, nearSpot, SPOT, ROOM, NPC_AI, inOffice, get emote() { return emote; }, emoteCd, MODE, teamOf, ally, applyMode, openMode, updateNpc, sfx, SFX, knockProp, autoTarget, drops, dropCoins, comboAttack, combo, COMBOS, respawnNow, get deadAt() { return deadAt; }, props, grabOrThrow, get held() { return held; }, STYLES, FXS, toggleKeys, LIB, moveRegen, quest, questTalk, QUEST_SPOT, giveCoins, get coins() { return coins; }, addCoins, buy, SHOP, stat, toggleShop, refreshBoards, sta, GUARD, damage, say, inv, equip, nearItem, ITEM_SPOTS, heldMeshes, myVest, MP, profile, healPacks, REGEN, get reserve() { return reserve; }, nearAmmo, nearMirror, openCreator, MOVE, camera, get player() { return player; }, fighters, tickets, aim, cam, keys, act, colliders, gunState, GUN_TILT, GUN_SPOT, findCover, toggleCover, toggleCrouch, startRoll, groundAt, vaultTarget, jumpOrVault, startSlide, interact, startAttack, startReload, shoot, playAnim, busy };
 animate();
 </script>
 </body>
