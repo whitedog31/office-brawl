@@ -1094,7 +1094,7 @@ const MX_BASE = { gHit: 'Center_Block', gHitBody: 'Body_Block', gHitL: 'Left_Blo
   hitLight: 'Light_Hit_To_Head', hitHead2: 'Medium_Hit_To_Head', hitRib: 'Rib_Hit', stunned: 'Dizzy_Idle', limpWalk: 'Injured_Walk',
   strangled: 'Being_Strangled', throwVictim: 'Shoulder_Throw_Victim', hitUpper: 'Receiving_An_Uppercut', hitFace: 'Receive_Punch_To_The_Face', hitGroin: 'Kick_To_The_Groin', hitLegs: 'Hit_To_The_Legs',
   hitHeadBig: 'Big_Hit_To_Head', hitSideHead: 'Hit_On_Side_Of_Head', hitKidney: 'Big_Kidney_Hit', hitSide: 'Hit_On_Side_Of_Body', reactFront: 'Standing_React_Large_From_Front', reactGut: 'Standing_React_Large_Gut', shove: 'Shove_Reaction', sweepFall: 'Sweep_Fall', knockDown: 'Knocked_Down' }; // 모든 캐릭터 · gStance = 가드할 때 몸 자세
-const MX_PLAYER = { prone: 'Prone_Idle', proneMove: 'Prone_Forward', mxJab: 'Lead_Jab', mxCross: 'Cross_Punch', fly: 'Flying_Kick', kickM: 'Mma_Kick_Mirror', wvL: 'Dodging', wvLM: 'Dodging_Mirror', wvB: 'Dodging_Back', stomp: 'Stomping', stompM: 'Stomping_Mirror', strangle: 'Strangling', sThrow: 'Shoulder_Throw_Aggressor', pound: 'Punching' /* 시작할 때는 기본 동작만 받는다 — 나머지는 상점에서 살 때 받는다 */ }; // *M = 좌우를 뒤집은 판(반대 다리) // 내 캐릭터만(스타일별 기술)
+const MX_PLAYER = { prone: 'Prone_Idle', proneMove: 'Prone_Forward', mxJab: 'Lead_Jab', mxCross: 'Cross_Punch', fly: 'Flying_Kick', kickM: 'Mma_Kick_Mirror', sdL: 'Long_Left_Side_Step', sdR: 'Long_Right_Side_Step', wvL: 'Dodging', wvLM: 'Dodging_Mirror', wvB: 'Dodging_Back', stomp: 'Stomping', stompM: 'Stomping_Mirror', strangle: 'Strangling', sThrow: 'Shoulder_Throw_Aggressor', pound: 'Zombie_Attack' /* 시작할 때는 기본 동작만 받는다 — 나머지는 상점에서 살 때 받는다 */ }; // *M = 좌우를 뒤집은 판(반대 다리) // 내 캐릭터만(스타일별 기술)
 const MX_FILES = { ...MX_BASE, ...MX_PLAYER };
 // 공격 동작은 「타격 순간」을 찾아 그 앞뒤만 잘라 쓴다: [재는 부위, 길이(초), 타격 순간이 놓일 자리(0~1)] — 준비 동작이 짧아져 연속 공격이 끊기지 않는다
 const MX_TRIM = { kick: ['foot', 0.72, 0.45], kickL: ['foot', 0.76, 0.45], side: ['foot', 0.72, 0.45], spin: ['foot', 0.85, 0.45], fly: ['foot', 0.8, 0.45], crescent: ['foot', 0.8, 0.45], knee: ['foot', 0.62, 0.45], kickM: ['foot', 0.72, 0.45], roundM: ['foot', 0.76, 0.45], sideM: ['foot', 0.72, 0.45], kneeM: ['foot', 0.62, 0.45],
@@ -1743,7 +1743,7 @@ const CMD_LATE = 180; /* 공격 키 뒤 이 시간(ms) 안에 누른 방향키�
 const heldDir = () => (player && player.vy !== 0 ? 'u' : keys.has('a') ? 'l' : keys.has('d') ? 'r' : keys.has('s') ? 'b' : keys.has('w') ? 'f' : act.crouch ? 'c' : dirUp.k && performance.now() - dirUp.t < CMD_SEQ ? DIR_OF[dirUp.k] : '');
 const queueKey = (k) => { combo.q = [{ k, left: combo.left, dir: combo.follow && combo.qdir != null ? combo.qdir : heldDir() }]; }; /* 다시 대기로 돌아가도 처음 누를 때의 방향을 지킨다 */ /* 치는 도중 누른 키는 마지막 하나만 기억한다 — 연타해도 쌓이지 않아 곧바로 다른 행동을 할 수 있다 */
 // 공격 중에 누른 키는 기억해 두었다가(선입력) 타격 직후 남은 동작을 끊고 바로 다음 타로 잇는다 → J J 가 잽 · 잽으로 빠르게 나간다
-const GROUND = { range: 2.7, stomp: 1.25, pound: 0.9, stompSpeed: 1.7, lean: { stomp: 0, pound: 0.62 }, addDown: 0.7, maxDown: 3.2 }; // 쓰러진 상대에게: 발 키 = 밟기 · 손 키 = 파운딩(몸을 숙여 내려친다)
+const GROUND = { range: 2.7, stomp: 1.25, pound: 0.9, stompSpeed: 1.7, poundSpeed: 2.0, lean: { stomp: 0, pound: 0 }, /* 파운딩 = 두 팔을 들었다가 허리를 숙여 양손으로 내려찍는 동작(동작 자체가 숙이므로 따로 기울이지 않는다) */ addDown: 0.7, maxDown: 3.2 }; // 쓰러진 상대에게: 발 키 = 밟기 · 손 키 = 파운딩(몸을 숙여 내려친다)
 const groundTarget = (f) => { const fw = fwdOf(cam.yaw); let best = null; let bd = GROUND.range; fighters.forEach((o) => { if (o === f || !(o.down > 0) || o.ko > 0 || ally(f, o)) return; const dx = o.g.position.x - f.g.position.x; const dz = o.g.position.z - f.g.position.z; const d = Math.hypot(dx, dz); if (d < bd && (d < 0.6 || (dx * fw.x + dz * fw.z) / d > 0)) { best = o; bd = d; } }); return best; };
 // 이어 치기 속도 — 콤보 순서를 타고 있으면 맞힌 뒤 곧바로(flowAt), 그 밖의 기본기 연타는 동작이 거의 끝난 뒤(basicAt)에 최소 간격(gap, 초)을 두고 나간다
 const CHAIN = { after: 0.25, keep: 2.2, flowAt: 0.1, flowMin: 0.68, basicAt: 0.92, debounce: 110, recover: 0.25, gap: { j: 0.48, k: 0.58, l: 0.75 } }; // flowMin = 콤보라도 앞 타가 이만큼은 재생된 뒤에 넘어간다(동작이 잘리지 않게) · debounce = 같은 키 중복 입력을 무시하는 시간(ms)
@@ -1939,7 +1939,7 @@ function comboAttack(key, left) {
   showCmd(dirKey, bk, hit ? slotHit : null, hit ? mo : bm, gt ? (key === 'l' ? '밟기' : '파운딩') : fly ? '날아차기' : '');
   if (!f.atk) return;
   { const M = hit ? mo : !gt && !fly ? bm : null; if (M && f.actions[M.key]) { f.atk.dmg = M.dmg; f.atk.react = M.react; f.atk.kind = M.kind; f.atk.cname = M.name.replace(/ \(.*$/, ''); if (f.atk.anim === M.key && (M.hits || M.multi)) { f.atk.hits = M.hits || peaksOf(f.actions[M.key].getClip()); f.atk.hi = 0; } } }
-  if (gt) { const st = key === 'l'; f.atk.ground = st ? 'stomp' : 'pound'; f.atk.kind = f.atk.ground; f.atk.mul = st ? GROUND.stomp : GROUND.pound; f.atk.cname = st ? '밟기' : '파운딩'; const dx = gt.g.position.x - f.g.position.x; const dz = gt.g.position.z - f.g.position.z; f.atk.tgt = gt; f.atk.face = Math.atan2(dx, dz); if (st && f.actions[f.atk.anim] && /^stomp/.test(f.atk.anim)) { f.actions[f.atk.anim].timeScale = GROUND.stompSpeed; f.atkCool = f.actions[f.atk.anim].getClip().duration / GROUND.stompSpeed; } const d = Math.hypot(dx, dz); } // 누운 상대 옆까지 다가선다
+  if (gt) { const st = key === 'l'; f.atk.ground = st ? 'stomp' : 'pound'; f.atk.kind = f.atk.ground; f.atk.mul = st ? GROUND.stomp : GROUND.pound; f.atk.cname = st ? '밟기' : '파운딩'; const dx = gt.g.position.x - f.g.position.x; const dz = gt.g.position.z - f.g.position.z; f.atk.tgt = gt; f.atk.face = Math.atan2(dx, dz); if (st && f.actions[f.atk.anim] && /^stomp/.test(f.atk.anim)) { f.actions[f.atk.anim].timeScale = GROUND.stompSpeed; f.atkCool = f.actions[f.atk.anim].getClip().duration / GROUND.stompSpeed; } if (!st && f.atk.anim === 'pound' && f.actions.pound) { f.actions.pound.timeScale = GROUND.poundSpeed; f.atkCool = f.actions.pound.getClip().duration / GROUND.poundSpeed; } const d = Math.hypot(dx, dz); } // 누운 상대 옆까지 다가선다
   else if (hit) { f.atk.mul = hit[2]; f.atk.cname = hit[1] === 'kick' && key === 'l' ? `${hit[3]} · ${combo.left ? '왼발' : '오른발'}` : hit[3]; f.atk.combo = true; }
   else if (low) { f.atk.mul = key === 'l' ? 1.25 : key === 'j' ? 1.15 : 1.3; f.atk.cname = key === 'l' ? '하단 쓸기' : key === 'j' ? '바디 샷' : '어퍼컷'; if (key === 'l') f.atk.kind = 'sweep'; }
   else if (fly) { f.atk.mul = 1.6; f.atk.cname = '날아차기'; }
@@ -1976,8 +1976,11 @@ const STYLE_KEYS = {
 };
 // 🪑 가구 들기 · 던지기(Z) — 중력 · 튕김 · 마찰을 직접 계산한다. 가벼울수록 멀리 날아간다
 // 가구 위치는 각자 화면에서 따로 계산한다(다른 접속자 화면과 맞추지 않음). 던진 가구에 맞은 피해만 상대에게 전달된다
-const PROP = { grab: 1.7, g: 14, bounce: 0.32, speed: { 1: 12, 2: 9.5, 3: 8, 4: 7 }, slow: { 1: 1, 2: 0.85, 3: 0.7, 4: 0.6 } };
+const PROP = { kg: { 모니터: 5, 의자: 8, 탁자: 12, 상자: 15, 파티션: 18, 가림막: 22, 소파: 40, 책상: 35 }, grab: 1.7, g: 14, bounce: 0.32, speed: { 1: 12, 2: 9.5, 3: 8, 4: 7 }, slow: { 1: 1, 2: 0.85, 3: 0.7, 4: 0.6 } };
 let held = null;
+const propKg = (o) => PROP.kg[o.name] || [0, 6, 14, 22, 35][o.mass] || 15;
+const throwSpeed = (o) => Math.max(5.5, Math.min(13, 16 - 2.6 * Math.log(propKg(o)))); /* 가벼울수록 빠르게(멀리): 모니터 5kg 11.8 · 의자 8kg 10.6 · 상자 15kg 9.0 · 책상 35kg 6.8 */
+const throwUp = (o) => 3.9 - Math.min(1.6, propKg(o) / 28); /* 무거우면 낮게 뜬다 */
 function nearestProp(p) {
   let best = null; let bd = PROP.grab;
   props.forEach((o) => { if (o.state !== 'rest') return; const d = Math.hypot(o.g.position.x - p.x, o.g.position.z - p.z); if (d < bd) { bd = d; best = o; } });
@@ -1989,7 +1992,7 @@ function grabOrThrow() {
   if (held) {
     const o = held; held = null; const fw = fwdOf(cam.yaw);
     const at = autoTarget(f, 12, 0.6); if (at) fw.set(at.g.position.x - f.g.position.x, 0, at.g.position.z - f.g.position.z).normalize(); // 앞쪽 12m 안의 상대에게 자동 조준
-    o.state = 'fly'; o.hit = false; o.v.set(fw.x, 0, fw.z).multiplyScalar(PROP.speed[o.mass]); sfx('whoosh'); o.v.y = 3.2 + Math.sin(Math.max(0, cam.pitch)) * 5;
+    o.state = 'fly'; o.hit = false; o.thrower = null; o.v.set(fw.x, 0, fw.z).multiplyScalar(throwSpeed(o)); sfx('whoosh'); o.v.y = throwUp(o) + Math.sin(Math.max(0, cam.pitch)) * 5;
     f.heading = Math.atan2(fw.x, fw.z); playAnim(f, f.actions.throw ? 'throw' : 'hook', { once: true, fade: 0.06, speed: 1.7, force: true });
     return;
   }
@@ -1998,10 +2001,10 @@ function grabOrThrow() {
   if (o.col) { const i = colliders.indexOf(o.col); if (i >= 0) colliders.splice(i, 1); }
   if (o.child && o.child.state === 'rest' && o.child.g.position.y > 0.5 && Math.hypot(o.child.g.position.x - o.g.position.x, o.child.g.position.z - o.g.position.z) < 0.6) knockProp(o.child, v3(Math.random() - 0.5, 0, Math.random() - 0.5).normalize(), 1.6); // 책상을 들면 위의 모니터가 떨어진다
   o.state = 'held'; held = o; act.cover.on = false; act.crouch = false;
-  log(`🪑 ${o.name} 들었음 · E 또는 좌클릭으로 던지기`);
+  log(`🪑 ${o.name} 들었음(${propKg(o)}kg · ${propKg(o) <= 8 ? '멀리 날아감' : propKg(o) <= 20 ? '중간 거리' : '무거워서 가까이 떨어짐'}) · F 또는 좌클릭으로 던지기`);
 }
 function restProp(o) {
-  o.state = 'rest'; o.v.set(0, 0, 0); o.g.position.y = o.broken ? 0.03 : 0; o.g.rotation.set(o.broken ? Math.PI / 2 : 0, o.broken ? o.g.rotation.y : 0, 0); o.pending = !!o.col; // 부서진 모니터는 바닥에 누운 채로
+  o.state = 'rest'; o.thrower = null; o.v.set(0, 0, 0); o.g.position.y = o.broken ? 0.03 : 0; o.g.rotation.set(o.broken ? Math.PI / 2 : 0, o.broken ? o.g.rotation.y : 0, 0); o.pending = !!o.col; // 부서진 모니터는 바닥에 누운 채로
 }
 // 맞아서 날아감 — 가벼운 것(의자 · 모니터)은 주먹 · 발차기에 밀려난다. 모니터는 화면이 꺼지고 불꽃이 튄다
 function knockProp(o, dir, power) {
@@ -2013,7 +2016,19 @@ function knockProp(o, dir, power) {
     burst(o.g.position.clone().add(v3(0, 0.25, 0)), 0x7fc8ff, 16, 4, 1.1); sfx('crash'); log('🖥 모니터가 부서졌습니다');
   } else sfx('thud');
 }
+const NPC_THROW = { chance: 0.3, near: 2.2, min: 3, max: 10, hold: 0.8, cd: 9, maxKg: 15 }; /* NPC: 3~10m 떨어진 상대가 있고 가벼운 물건(15kg 이하)이 2.2m 안에 있으면 초당 30% 로 집어 0.8초 뒤 던진다 · 한 번 던지면 9초 쉼 */
+function tickNpcProps(dt) { fighters.forEach((f) => { if (f.isPlayer || !f.def || !f.def.npc || f.def.crowd || f.def.bag || f.def.flee) return;
+  f.propCd = Math.max(0, (f.propCd || 0) - dt); const o = f.heldProp;
+  if (o) { if (f.ko > 0 || f.down > 0 || o.state !== 'held') { if (o.state === 'held') { o.state = 'fly'; o.hit = true; o.v.set(0, 1, 0); } f.heldProp = null; return; }
+    const fw = fwdOf(f.heading); const out = o.r * 0.6 + 0.42; o.g.position.set(f.g.position.x + fw.x * out, f.g.position.y + 0.72, f.g.position.z + fw.z * out); o.g.rotation.set(0, f.heading, 0); o.g.rotateX(-0.3);
+    f.propT -= dt; if (f.propT > 0) return; const t = f.target; const dir = t && t.g && !(t.ko > 0) ? v3(t.g.position.x - f.g.position.x, 0, t.g.position.z - f.g.position.z).normalize() : fw.clone();
+    f.heading = Math.atan2(dir.x, dir.z); o.state = 'fly'; o.hit = false; o.thrower = f; o.v.set(dir.x, 0, dir.z).multiplyScalar(throwSpeed(o)); o.v.y = throwUp(o); f.heldProp = null; f.propCd = NPC_THROW.cd; sfx('whoosh'); if (!f.atk && f.actions.throw) playAnim(f, 'throw', { once: true, fade: 0.06, speed: 1.7, force: true }); return; }
+  if (f.propCd > 0 || f.ko > 0 || f.down > 0 || f.atk || f.held || !f.target || !f.target.g || f.target.ko > 0 || Math.random() > NPC_THROW.chance * dt) return;
+  const d = Math.hypot(f.target.g.position.x - f.g.position.x, f.target.g.position.z - f.g.position.z); if (d < NPC_THROW.min || d > NPC_THROW.max) return;
+  let best = null; let bd = NPC_THROW.near; props.forEach((q) => { if (q.state !== 'rest' || propKg(q) > NPC_THROW.maxKg) return; const dd = Math.hypot(q.g.position.x - f.g.position.x, q.g.position.z - f.g.position.z); if (dd < bd) { bd = dd; best = q; } }); if (!best) return;
+  if (best.col) { const i = colliders.indexOf(best.col); if (i >= 0) colliders.splice(i, 1); } best.pending = false; best.state = 'held'; f.heldProp = best; f.propT = NPC_THROW.hold; powText(f.g.position.clone().setY(2.3), `🪑 ${best.name}!`, '#ffb347'); }); }
 function updateProps(dt) {
+  tickNpcProps(dt);
   if (held) {
     const f = player;
     if (f.ko > 0 || f.down > 0) { held.state = 'fly'; held.v.set(0, 1, 0); held = null; } // 쓰러지면 놓친다
@@ -2039,9 +2054,10 @@ function updateProps(dt) {
     if (!o.hit && sp > 3) { // 날아가는 동안 처음 맞은 한 명에게 피해
       const dir = v3(o.v.x, 0, o.v.z).normalize();
       const near = (q) => Math.hypot(q.x - p.x, q.z - p.z) < o.r + 0.45 && p.y < 2.0;
-      const t = fighters.find((q) => q !== player && q.ko <= 0 && near(q.g.position));
-      let rt = null; if (!t) MP.others.forEach((q) => { if (!rt && q.g && !q.s.ko && near(q.g.position)) rt = q; });
-      if (t) damage(t, o.dmg, dir, player, 'prop'); else if (rt) hitRemote(rt, o.dmg, dir, 'prop');
+      const who = o.thrower || player; /* 던진 사람(NPC 가 던진 것은 나도 맞는다) */
+      const t = fighters.find((q) => q !== who && q.ko <= 0 && !(q.def && (q.def.crowd || q.def.bag)) && (who === player || !ally(who, q)) && near(q.g.position));
+      let rt = null; if (!t && who === player) MP.others.forEach((q) => { if (!rt && q.g && !q.s.ko && near(q.g.position)) rt = q; });
+      if (t) damage(t, o.dmg, dir, who, 'prop'); else if (rt) hitRemote(rt, o.dmg, dir, 'prop');
       if (t || rt) { o.hit = true; o.v.x *= -0.25; o.v.z *= -0.25; o.v.y = 2.5; }
     }
     if (p.y <= 0) {
@@ -2054,8 +2070,8 @@ function updateProps(dt) {
 // ⌨ 조작법 창 — 키보드 그림 위에 키마다 하는 일을 색으로 나눠 보여 준다
 const KEYMAP = [ /* 한 키에 한 기능. 왼손으로 공격(A S · Q W), 오른손으로 이동(화살표) */
   [['Q', '왼발', 'atk'], ['W', '오른발', 'atk'], ['E', '변신 켜기 · 끄기', 'etc'], ['R', '장전', 'etc'], ['T', '동작 상점 · 보유 동작', 'etc'], ['Y', '코인 보내기', 'etc'], ['U', '변신 (E 와 같음)', 'etc'], ['I', '인벤토리 · 탈', 'etc'], ['O', '', ''], ['P', '이 조작법 창', 'etc']],
-  [['A', '왼손', 'atk'], ['S', '오른손', 'atk'], ['D', '노리는 상대 바꾸기 (자동 ↔ 한 명 고정)', 'def'], ['Tab', '순위표 (누르는 동안)', 'etc'], ['F', '말 걸기 · 들기 / 던지기', 'etc'], ['G', '막기 (Shift 와 같음)', 'def'], ['H', '조작법 (P 와 같음)', 'etc'], ['J', '업데이트 내역', 'etc'], ['K', '훈련장 가기 · 나오기', 'etc'], ['L', '', ''], ['Enter', '대화', 'etc']],
-  [['Shift', '막기 · 맞기 직전 = 패링 · Shift + ← / → = 피하기', 'def', 'w2'], ['Z', '엄폐', 'def'], ['X', '달리기 (누른 채 이동)', 'move'], ['C', '앉기', 'move'], ['V', '구르기', 'def'], ['B', '상점', 'etc'], ['N', '', ''], ['M', '', '']],
+  [['A', '왼손', 'atk'], ['S', '오른손', 'atk'], ['D', '노리는 상대 바꾸기 (자동 ↔ 한 명 고정)', 'def'], ['Tab', '순위표 (누르는 동안)', 'etc'], ['F', '말 걸기 · 들기 / 던지기', 'etc'], ['G', '막기 (X 와 같음)', 'def'], ['H', '조작법 (P 와 같음)', 'etc'], ['J', '업데이트 내역', 'etc'], ['K', '훈련장 가기 · 나오기', 'etc'], ['L', '', ''], ['Enter', '대화', 'etc']],
+  [['Shift', '달리기 (누른 채 이동)', 'move', 'w2'], ['Z', '엄폐', 'def'], ['X', '막기 · 맞기 직전 = 패링 · X + ← / → = 피하기', 'def'], ['C', '앉기', 'move'], ['V', '구르기', 'def'], ['B', '상점', 'etc'], ['N', '', ''], ['M', '', '']],
   [['Ctrl', '엎드리기', 'move', 'w2'], ['Space', '점프 · 공중에서 Q / W = 점프 발차기', 'move', 'w4'], ['↑ ← ↓ →', '이동', 'move', 'w2'], ['🖱 좌 / 우클릭', '왼손 / 오른손', 'atk', 'w2']],
 ];
 const keysEl = document.getElementById('keys');
@@ -2303,10 +2319,10 @@ let lastShot = -1;
 let firing = false;
 const nowSec = () => performance.now() / 1000;
 // 글자가 아니라 키 자리로 읽는다 → 한글 입력 상태(ㅈ · ㅁ · ㄴ · ㅇ …)여도 W · A · S · D 로 동작한다
-const CODE_KEY = { Space: ' ', Enter: 'enter', NumpadEnter: 'enter', Escape: 'escape', ShiftLeft: 'g', ShiftRight: 'g', AltLeft: 'alt', AltRight: 'alt', ControlLeft: 'prone', ControlRight: 'prone',
+const CODE_KEY = { Space: ' ', Enter: 'enter', NumpadEnter: 'enter', Escape: 'escape', ShiftLeft: 'run', ShiftRight: 'run', AltLeft: 'alt', AltRight: 'alt', ControlLeft: 'prone', ControlRight: 'prone',
   ArrowUp: 'w', ArrowDown: 's', ArrowLeft: 'a', ArrowRight: 'd' }; /* 화살표 = 이동 · Shift = 막기 · Ctrl = 엎드리기 */
 /* 키 배치: 화살표 = 이동 / A S = 왼손 · 오른손 / Q W = 왼발 · 오른발 / E = 변신 / P = 조작법 / D = 타깃 전환. 값은 코드 안에서 쓰는 이름 */
-const KEY_MAP = { a: 'j', s: 'k', q: 'n', w: 'm', e: 'u', p: 'h', d: 'tgt', x: 'run', j: 'news', k: 'gym', n: '', m: '', l: '' }; /* U = 변신 · H = 조작법 · J = 업데이트 내역 · K = 훈련장 · X = 달리기 */
+const KEY_MAP = { a: 'j', s: 'k', q: 'n', w: 'm', e: 'u', p: 'h', d: 'tgt', x: 'g', j: 'news', k: 'gym', n: '', m: '', l: '' }; /* U = 변신 · H = 조작법 · J = 업데이트 내역 · K = 훈련장 · X = 달리기 */
 function keyOf(e) {
   const c = e.code || '';
   if (c.startsWith('Key')) { const l = c.slice(3).toLowerCase(); return KEY_MAP[l] !== undefined ? KEY_MAP[l] : l; }
@@ -2580,7 +2596,7 @@ function startAttack(f, type) {
 }
 // 센 공격 반응 — 넉백: 뒤로 밀림 · 다운: 뒤로 나자빠졌다가 일어남(쓰러짐 K.O. 와 다르다 · 체력은 그대로)
 const HEAVY = { kinds: ['hook', 'slam', 'tackle', 'kick', 'throw', 'prop', 'slide', 'sweep', 'round', 'spin', 'fly', 'side', 'upper', 'knee'], push: { round: 3.0, spin: 3.4, fly: 3.8, side: 2.4, upper: 1.0, knee: 1.0, slide: 1.2, sweep: 0.8, hook: 1.1, slam: 1.6, tackle: 1.4, kick: 1.8, throw: 0.5, prop: 1.5 }, kickDownAt: 18, downAt: 26, downSec: 2.6, pushSec: 0.28 };
-const ROOT_ON = new Set(['mxJab', 'mxCross', 'mxHook', 'upper', 'bxHook', 'bxRHook', 'bxOneTwo', 'bxBody', 'bxCombo', 'bxCombo2', 'bxQuad', 'wvL', 'wvLM', 'weaveL', 'weaveR']); // 이동(스텝)을 살릴 동작 이름
+const ROOT_ON = new Set(['mxJab', 'mxCross', 'mxHook', 'upper', 'bxHook', 'bxRHook', 'bxOneTwo', 'bxBody', 'bxCombo', 'bxCombo2', 'bxQuad', 'wvL', 'wvLM', 'weaveL', 'weaveR', 'sdL', 'sdR']); // 이동(스텝)을 살릴 동작 이름
 const rootAt = (r, t) => { const T = r.t; if (t <= T[0]) return [r.x[0], r.z[0]]; const n = T.length - 1; if (t >= T[n]) return [r.x[n], r.z[n]]; let i = Math.min(n - 1, Math.floor((t / T[n]) * n)); while (i > 0 && T[i] > t) i -= 1; while (i < n - 1 && T[i + 1] < t) i += 1; const k = (t - T[i]) / (T[i + 1] - T[i] || 1); return [r.x[i] + (r.x[i + 1] - r.x[i]) * k, r.z[i] + (r.z[i + 1] - r.z[i]) * k]; };
 function rootMotion(f) { const nm = f.once; const a = nm && (ROOT_ON.has(nm) || (f.isPlayer && f.atk && f.atk.anim === nm)) ? f.actions[nm] : null; const ud = a && a.getClip().userData; if (!ud || !ud.root || !a.isRunning()) { f.rm = null; return; }
   const [x, z] = rootAt(ud.root, a.time + (ud.off || 0)); if (!f.rm || f.rm.a !== a || a.time < f.rm.t) f.rm = { a, x, z, t: a.time }; // 새 동작이면 기준을 다시 잡는다
@@ -2786,7 +2802,7 @@ function tickFade() { if (!player || (fadeTick++ % 3)) return; const to = _fdA.c
   faded.forEach((m0, o) => { if (hit.has(o)) return; o.material.dispose(); o.material = m0; faded.delete(o); }); }
 /* 📰 업데이트 내역 */
 const NEWS = [
-  ['12/14 · 최신', ['동작 상점에 「전체 · 안 산 것 · 산 것」 보기 · 커맨드 넣는 법 설명을 표로 정리', '진단명이 맞은 공격에 따라 달라짐(코뼈 골절 · 턱뼈 골절 · 늑골 골절 등) · 맞은 부위에서 피가 튀고 흘러내림', '커맨드: ← → 를 잠깐 누를 때와 공격 중에는 화면이 돌지 않음 · 방향키를 눌렀다 떼고 바로 공격 키를 눌러도(번갈아) 커맨드 인정', '캐릭터 만들기: 고른 아이템이 미리보기에 바로 입혀짐 · 상의 색과 하의 색을 따로 고르기(13색)', '자동 조준 수정: 화면을 돌려도 가까운 상대 쪽으로 침', 'Tab 을 누르는 동안 순위표(쓰러뜨림 · 쓰러짐) 표시', '화면 아래에 지금 노리는 상대(자동 / 한 명 고정)와 바꾸는 키(D)를 항상 표시', '옆 피하기를 크게 빠지는 동작으로 교체(약 1.8m 옆으로 발을 디뎌 빠짐)', '피하는 동안 방향키로 미끄러지던 문제 수정 · 피하기 성공 때 슬로모션과 「피했다!」', '커맨드 인식 개선: 치는 도중 넣은 방향 커맨드가 그대로 나감 · 타격 직후 바로 이어짐 · 방향키를 조금 늦게 눌러도 인정', '이동 = 화살표 · Shift 막기(Shift + ← / → 피하기) · Ctrl 엎드리기 · X 달리기', '공격 키를 연타해도 마지막 입력 하나만 기억', '맞은 자리에 붉은 멍 · 핏자국 · 바닥 핏방울 · 쓰러지면 「전치 N주입니다」 진단', '카메라를 가리는 벽 · 물건 반투명', '1:1 대결 링 + 관중 · 훈련장(K) + 샌드백 · 이 업데이트 내역 창(J)']],
+  ['12/14 · 최신', ['키 변경: Shift = 달리기 · X = 막기(X + ← / → 피하기)', '파운딩 동작 교체(두 팔을 들어 양손으로 내려찍기) · 옆 피하기를 복싱 스텝으로(왼쪽 · 오른쪽 서로 다른 동작)', '물건마다 무게가 달라 던지는 거리가 다름(모니터 5kg ~ 소파 40kg) · NPC 도 가벼운 물건을 집어 던짐', '동작 상점에 「전체 · 안 산 것 · 산 것」 보기 · 커맨드 넣는 법 설명을 표로 정리', '진단명이 맞은 공격에 따라 달라짐(코뼈 골절 · 턱뼈 골절 · 늑골 골절 등) · 맞은 부위에서 피가 튀고 흘러내림', '커맨드: ← → 를 잠깐 누를 때와 공격 중에는 화면이 돌지 않음 · 방향키를 눌렀다 떼고 바로 공격 키를 눌러도(번갈아) 커맨드 인정', '캐릭터 만들기: 고른 아이템이 미리보기에 바로 입혀짐 · 상의 색과 하의 색을 따로 고르기(13색)', '자동 조준 수정: 화면을 돌려도 가까운 상대 쪽으로 침', 'Tab 을 누르는 동안 순위표(쓰러뜨림 · 쓰러짐) 표시', '화면 아래에 지금 노리는 상대(자동 / 한 명 고정)와 바꾸는 키(D)를 항상 표시', '옆 피하기를 크게 빠지는 동작으로 교체(약 1.8m 옆으로 발을 디뎌 빠짐)', '피하는 동안 방향키로 미끄러지던 문제 수정 · 피하기 성공 때 슬로모션과 「피했다!」', '커맨드 인식 개선: 치는 도중 넣은 방향 커맨드가 그대로 나감 · 타격 직후 바로 이어짐 · 방향키를 조금 늦게 눌러도 인정', '이동 = 화살표 · Shift 막기(Shift + ← / → 피하기) · Ctrl 엎드리기 · X 달리기', '공격 키를 연타해도 마지막 입력 하나만 기억', '맞은 자리에 붉은 멍 · 핏자국 · 바닥 핏방울 · 쓰러지면 「전치 N주입니다」 진단', '카메라를 가리는 벽 · 물건 반투명', '1:1 대결 링 + 관중 · 훈련장(K) + 샌드백 · 이 업데이트 내역 창(J)']],
   ['12/14', ['훅 · 어퍼컷 등에서 캐릭터가 사라지던 문제 수정', 'NPC 도 막기 사용 · 막으며 받는 동작 4종(가운데 · 몸통 · 좌 · 우)', '탈 8종 · 1:1 대결 모드(선수 2명 + 응원) · 응원 액션 4종', '방향 커맨드 17종 · 머리 위 커맨드 표시 · 타깃 전환(D) · 변신 5종 · 벽 너머 타격 차단', '동작별 강화(피해 · 속도 · 밀어내기 · 사거리 5단계) · 동작 상점 68개와 미리보기', '시작 로딩 줄임 · 그림자 최적화 · Poly Haven 가림막 · 모니터', '복싱 전용 · Mixamo 동작 원본 그대로 · 위빙 · 밟기 · 조르기 · 메치기 · 크리티컬']],
   ['12/11', ['맞는 동작 다양화 · 다리 부상 때 절뚝임 · 부위별 부상(전치 n주)', '가드 자세와 가드 게이지(HP · SP · GD 세 줄)', '옷장: 악세서리 13종 · 다른 접속자에게도 보임', '격투 스타일 · 스킬 트리 · 기력 · 상태 이상 · 날아차기', '팀전(레드 대 블루 · 봇 투입) · 방 나누기 · 피하기 / 패링 / 카운터', '오피스 난투 첫 공개 — 화면 · 같이 하기 서버']],
 ];
@@ -2866,7 +2882,7 @@ function updateBugs(dt) {
 }
 // 🌀 피하기(Q · E 위빙 / X 백스텝) · 🛡 패링(맞기 직전 G) · ⚡ 카운터(패링 직후 공격)
 const DODGE = { dur: 0.5, side: 1.0, back: 1.3, iframe: 0.3, cd: 0.6 };
-const WEAVE = { left: 'weaveL', right: 'weaveR', dur: 0.9, speed: 1.2, /* 옆으로 크게 빠지는 동작(Standing Dodge · 약 1.8m) — 이동은 동작에 들어 있는 발 디딤 그대로 */ iframe: 0.7, dist: 0, bend: 0.8, roll: 0.65, sx: 1, sz: 1 }; // 복싱 Q · E = 위빙: 옆으로 크게 빠지지 않고 허리를 숙여 머리를 U 자로 흘린다(bend 앞으로 숙임 · roll 옆으로 기울임, 라디안)
+const WEAVE = { left: 'sdL', right: 'sdR', dur: 0.9, speed: 1.0, /* 복싱 가드를 올린 채 옆으로 딛는 스텝 — 왼쪽 · 오른쪽이 따로 찍힌 서로 다른 동작 */ /* 옆으로 크게 빠지는 동작(Standing Dodge · 약 1.8m) — 이동은 동작에 들어 있는 발 디딤 그대로 */ iframe: 0.7, dist: 0, bend: 0.8, roll: 0.65, sx: 1, sz: 1 }; // 복싱 Q · E = 위빙: 옆으로 크게 빠지지 않고 허리를 숙여 머리를 U 자로 흘린다(bend 앞으로 숙임 · roll 옆으로 기울임, 라디안)
 const _wv = { ax: new THREE.Vector3(), q: new THREE.Quaternion(), p: new THREE.Quaternion() };
 function weaveLean(f) { const d = f.dodge; if (!d || !d.weave || !f.model) return;
   if (!f.spB) f.spB = ['Bip01_Spine', 'Bip01_Spine1', 'Bip01_Spine2'].map((n) => f.model.getObjectByName(n)).filter(Boolean); if (!f.spB.length) return;
@@ -2967,7 +2983,7 @@ function renderPnl() {
       Object.values(MOTION).filter((m) => owns(m.id)).map((m) => `<div class="sk" style="gap:8px"><img src="assets/thumbs/${m.file.replace(/_Mirror$/, '')}.gif" loading="lazy" width="56" height="56" style="border-radius:8px;background:#2c313d;flex:none;object-fit:cover${/_Mirror$/.test(m.file) ? ';transform:scaleX(-1)' : ''}" onerror="this.style.visibility='hidden'"><div style="flex:1;min-width:0"><div class="nm" style="font-size:14px">${m.name}</div><div class="ds">피해 ${Math.round(m.dmg * (1 + UPG.dmg.per * upLv(m.id, 'dmg')))}${upLv(m.id, 'dmg') ? ` (+${upLv(m.id, 'dmg') * 10}%)` : ''}${m.hits || m.multi ? ' × 여러 번' : ''}</div></div>` +
         `<input data-cmd="${m.id}" value="${cmdOf(m.id).map(fmtCmd).join(', ')}" maxlength="40" placeholder="예: ←+Q 또는 왼+Q" style="width:104px;font-size:12px;text-transform:uppercase;text-align:center;background:#2c313d;color:#ffd34d;border:1px solid #454c60;border-radius:8px;padding:7px 4px;font:inherit;font-weight:800;letter-spacing:0"></div>` +
         `<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:-2px 0 10px 64px">${Object.keys(UPG).map((k) => { const l = upLv(m.id, k); const c = upCost(m.id, k); const full = l >= UPG_MAX; const can = !full && coins >= c; return `<button data-up="${m.id}|${k}" ${can ? '' : 'disabled'} title="${UPG[k].name} ${l}/${UPG_MAX}" style="font-size:11px;padding:5px 4px;border-radius:7px;border:0;color:#fff;background:${full ? '#6b5a1e' : can ? '#2f6f8f' : '#3b4152'};opacity:${full || can ? 1 : 0.65}">${UPG[k].icon} ${UPG[k].name} ${l}/${UPG_MAX}${full ? '' : ` · 💰${c}`}</button>`; }).join('')}</div>`).join('') +
-      `<div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:#2a2f3b;font-size:12.5px"><div style="font-weight:900;color:#ffd34d;margin-bottom:6px">처음부터 쓸 수 있는 기본 조합</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px">${[['←+A', '훅'], ['→+S', '오른손 훅'], ['↓+S', '어퍼컷'], ['←+Q', '로우킥'], ['→+W', '돌려차기'], ['↑+W', '옆차기'], ['SPACE+Q/W', '점프 발차기'], ['Shift+←/→', '옆으로 피하기']].map(([c, n]) => `<div><b style="color:#ffd34d">${c}</b> <span style="color:#aab3c5">${n}</span></div>`).join('')}</div></div>`;
+      `<div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:#2a2f3b;font-size:12.5px"><div style="font-weight:900;color:#ffd34d;margin-bottom:6px">처음부터 쓸 수 있는 기본 조합</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px">${[['←+A', '훅'], ['→+S', '오른손 훅'], ['↓+S', '어퍼컷'], ['←+Q', '로우킥'], ['→+W', '돌려차기'], ['↑+W', '옆차기'], ['SPACE+Q/W', '점프 발차기'], ['X+←/→', '옆으로 피하기']].map(([c, n]) => `<div><b style="color:#ffd34d">${c}</b> <span style="color:#aab3c5">${n}</span></div>`).join('')}</div></div>`;
     else if (pnlTab === 'moveOld') body = `<div class="rows"><span>💰 가진 코인</span><b>${coins}</b></div>` +
       Object.entries(MOVES).map(([id, m]) => { const own = knows(id); const can = !own && coins >= m.cost;
         return `<div class="sk"><div style="flex:1"><div class="nm">${m.name} <span style="font-weight:400">${K(m.seq)}</span></div><div class="ds">${m.desc}${m.mul !== 1 ? ` · 피해 ×${m.mul}` : ''}</div></div>` +
@@ -4167,7 +4183,7 @@ else { document.getElementById('loading').style.display = 'none'; openCreator(fa
   trimShadows(); window.__ready = true;
 })();
 applyOpt(); // 저장된 옵션(화질 · 소리) 적용
-window.__debug = { diagnosis, FXS, faded, GYM, goGym, inGym, gymStat, buildRing, NPC_GUARD, npcCanGuard, MODE, cheer, WEAR, wear, buyWear, toggleWear, setWear, wearIds, ally, SLOT_DEF, fmtCmd, parseCmd, cycleTarget, get lockTgt() { return lockTgt; }, wallBetween, colliders, WEAVE, THREE, FORMS, form, buyForm, toggleForm, applyForm, formOn, damage, UPG, upLv, upCost, upgradeMotion, addCoins, renderer, scene, trimShadows, MOTION, SLOTS, ms, owns, buyMotion, setSlot, setCmd, cmdOf, loadMotion, motionJobs, MOVES, moveState, knows, ELEM, elem, applyElem, footKey, LIB, ROOT_ON, rootAt, GRAB, CRIT, startHold, endHold, breakGuard, guardFx, get hold() { return hold; }, set forceCrit(v) { CRIT.chance = v ? 1 : 0.12; }, STYLE_FLOW, chainGap, chainAt, TIER, atkTier, skill, get hitTier() { return hitTier; }, GROUND, groundTarget, WEAVE, lastPress, CHAIN, comboFlow, updateCombo, GUARD_POSE, footAnim, WEAR, wear, buyWear, toggleWear, setWear, wearIds, weeksOf, injWeeks, INJ, injured, addInjury, healInjury, aimRing, FIST, setupFist, autoTarget, REACT, reactHit, grd, grdMax, FX, applyFx, fxOn, sta, STA, staMax, staPacks, useSta, LIB, QUEST_SPOT, props, phStatic, startDodge, DODGE, PARRY, SKILL_TREE, STYLES, COMBOS, eff, skill, skillLv, learnSkill, REGEN, moveRegen, ATK, profile, get pnlTab() { return pnlTab; }, set pnlTab(v) { pnlTab = v; }, showPnl, get pnlKind() { return pnlKind; }, get counterUntil() { return counterUntil; }, set guardAt(v) { guardAt = v; }, displayName, loseCoins, DEATH_TAX, OPT, toggleOptions, optOpen, overlayOpen, inLounge, ORGS, orgOf, FLEE, QUEST_KINDS, questCount, bugs, BUG, hitBugs, startEmote, nearSpot, SPOT, ROOM, NPC_AI, inOffice, get emote() { return emote; }, emoteCd, MODE, teamOf, ally, applyMode, openMode, updateNpc, sfx, SFX, knockProp, autoTarget, drops, dropCoins, comboAttack, combo, COMBOS, respawnNow, get deadAt() { return deadAt; }, props, grabOrThrow, get held() { return held; }, STYLES, FXS, toggleKeys, LIB, moveRegen, quest, questTalk, QUEST_SPOT, giveCoins, get coins() { return coins; }, addCoins, buy, SHOP, stat, toggleShop, refreshBoards, sta, GUARD, damage, say, inv, equip, nearItem, ITEM_SPOTS, heldMeshes, myVest, MP, profile, healPacks, REGEN, get reserve() { return reserve; }, nearAmmo, nearMirror, openCreator, MOVE, camera, get player() { return player; }, fighters, tickets, aim, cam, keys, act, colliders, gunState, GUN_TILT, GUN_SPOT, findCover, toggleCover, toggleCrouch, startRoll, groundAt, vaultTarget, jumpOrVault, startSlide, interact, startAttack, startReload, shoot, playAnim, busy };
+window.__debug = { throwSpeed, propKg, props, NPC_THROW, diagnosis, FXS, faded, GYM, goGym, inGym, gymStat, buildRing, NPC_GUARD, npcCanGuard, MODE, cheer, WEAR, wear, buyWear, toggleWear, setWear, wearIds, ally, SLOT_DEF, fmtCmd, parseCmd, cycleTarget, get lockTgt() { return lockTgt; }, wallBetween, colliders, WEAVE, THREE, FORMS, form, buyForm, toggleForm, applyForm, formOn, damage, UPG, upLv, upCost, upgradeMotion, addCoins, renderer, scene, trimShadows, MOTION, SLOTS, ms, owns, buyMotion, setSlot, setCmd, cmdOf, loadMotion, motionJobs, MOVES, moveState, knows, ELEM, elem, applyElem, footKey, LIB, ROOT_ON, rootAt, GRAB, CRIT, startHold, endHold, breakGuard, guardFx, get hold() { return hold; }, set forceCrit(v) { CRIT.chance = v ? 1 : 0.12; }, STYLE_FLOW, chainGap, chainAt, TIER, atkTier, skill, get hitTier() { return hitTier; }, GROUND, groundTarget, WEAVE, lastPress, CHAIN, comboFlow, updateCombo, GUARD_POSE, footAnim, WEAR, wear, buyWear, toggleWear, setWear, wearIds, weeksOf, injWeeks, INJ, injured, addInjury, healInjury, aimRing, FIST, setupFist, autoTarget, REACT, reactHit, grd, grdMax, FX, applyFx, fxOn, sta, STA, staMax, staPacks, useSta, LIB, QUEST_SPOT, props, phStatic, startDodge, DODGE, PARRY, SKILL_TREE, STYLES, COMBOS, eff, skill, skillLv, learnSkill, REGEN, moveRegen, ATK, profile, get pnlTab() { return pnlTab; }, set pnlTab(v) { pnlTab = v; }, showPnl, get pnlKind() { return pnlKind; }, get counterUntil() { return counterUntil; }, set guardAt(v) { guardAt = v; }, displayName, loseCoins, DEATH_TAX, OPT, toggleOptions, optOpen, overlayOpen, inLounge, ORGS, orgOf, FLEE, QUEST_KINDS, questCount, bugs, BUG, hitBugs, startEmote, nearSpot, SPOT, ROOM, NPC_AI, inOffice, get emote() { return emote; }, emoteCd, MODE, teamOf, ally, applyMode, openMode, updateNpc, sfx, SFX, knockProp, autoTarget, drops, dropCoins, comboAttack, combo, COMBOS, respawnNow, get deadAt() { return deadAt; }, props, grabOrThrow, get held() { return held; }, STYLES, FXS, toggleKeys, LIB, moveRegen, quest, questTalk, QUEST_SPOT, giveCoins, get coins() { return coins; }, addCoins, buy, SHOP, stat, toggleShop, refreshBoards, sta, GUARD, damage, say, inv, equip, nearItem, ITEM_SPOTS, heldMeshes, myVest, MP, profile, healPacks, REGEN, get reserve() { return reserve; }, nearAmmo, nearMirror, openCreator, MOVE, camera, get player() { return player; }, fighters, tickets, aim, cam, keys, act, colliders, gunState, GUN_TILT, GUN_SPOT, findCover, toggleCover, toggleCrouch, startRoll, groundAt, vaultTarget, jumpOrVault, startSlide, interact, startAttack, startReload, shoot, playAnim, busy };
 animate();
 </script>
 </body>
