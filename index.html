@@ -350,8 +350,8 @@ function groundAt(x, z, y) {
   return g;
 }
 // 🪑 Poly Haven 모델(polyhaven.com · CC0) — 상자로 만든 가구 · 사물의 겉모습을 실제 모델로 바꾼다. 충돌 · 들기 · 던지기는 그대로다
-const PH = { 책상: 'metal_office_desk', 의자: 'modern_arm_chair_01', 소파: 'sofa_03', 상자: 'wooden_crate_02', 탁자: 'modern_coffee_table_01', 화분: 'potted_plant_04', 커피: 'CoffeeCart_01' };
-const PH_KEEP_RATIO = { 화분: true, 의자: true, 커피: true }; // 이 종류는 비율을 지킨다(높이에 맞춤)
+const PH = { 책상: 'metal_office_desk', 의자: 'modern_arm_chair_01', 소파: 'sofa_03', 상자: 'wooden_crate_02', 탁자: 'modern_coffee_table_01', 화분: 'potted_plant_04', 커피: 'CoffeeCart_01', 가림막: 'concrete_road_barrier', 모니터: 'television_02' };
+const PH_KEEP_RATIO = { 화분: true, 의자: true, 커피: true, 모니터: true }; // 이 종류는 비율을 지킨다(높이에 맞춤)
 const phStatic = []; // 움직이지 않는 사물: { kind, meshes }
 function phFit(g, meshes, model, kind) {
   g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(); const box = new THREE.Box3(); let top = null; let topY = -1e9;
