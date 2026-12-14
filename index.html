@@ -3639,8 +3639,11 @@ function updateCamera(dt) {
   const pivot = f.g.position.clone().add(v3(0, crouching ? 1.12 : 1.6, 0)).addScaledVector(rt, aiming ? 0.5 : 0.38);
   const look = v3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
   const want = pivot.clone().addScaledVector(look, -dist);
+  if (inGymAt(f.g.position.x, f.g.position.z)) { /* 훈련장은 사무실 밖 마당이다 — 카메라를 사무실 범위에 묶으면 벽 안쪽에 걸려 멀리서 비스듬히 보게 된다. 마당 범위로 묶는다(사무실 쪽 벽만 못 넘게) */
+    want.x = THREE.MathUtils.clamp(want.x, GYM.x0 - 3, GYM.x1 + 3); want.z = THREE.MathUtils.clamp(want.z, GYM.z0 + 0.4, GYM.z1 + 3);
+  } else {
   want.x = THREE.MathUtils.clamp(want.x, -HX + 0.25, HX - 0.25);
-  want.z = THREE.MathUtils.clamp(want.z, -HZ + 0.25, HZ - 0.25);
+  want.z = THREE.MathUtils.clamp(want.z, -HZ + 0.25, HZ - 0.25); }
   want.y = THREE.MathUtils.clamp(want.y, 0.4, H - 0.25);
   camera.position.lerp(want, 1 - Math.exp(-12 * dt));
   if (FXS.shake > 0.002 && OPT.shake) { camera.position.x += (Math.random() - 0.5) * FXS.shake; camera.position.y += (Math.random() - 0.5) * FXS.shake; FXS.shake *= Math.exp(-9 * dt); } else FXS.shake = 0;
