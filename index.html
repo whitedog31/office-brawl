@@ -293,12 +293,15 @@ function addTicket(title, status) {
 ['todo', 'todo', 'todo', 'todo', 'todo', 'doing', 'doing', 'doing', 'review', 'done'].forEach((s, i) => addTicket(TITLES[i], s));
 const countT = (s) => tickets.filter((t) => t.status === s).length;
 
+// 아주 작은 물체는 그림자를 내지 않는다 — 눈에 안 띄는데 그림자 그리기 호출만 늘린다
+function trimShadows() { let n = 0; const sp = new THREE.Sphere(); scene.traverse((o) => { if (!o.isMesh || o.isSkinnedMesh || !o.castShadow) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (sp.radius < 0.2) { o.castShadow = false; n += 1; } }); return n; }
 // ═════════ 장면 · 빛 ═════════
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); // 고해상도 화면에서 그리는 점 수를 줄인다(2 → 1.5)
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; let shadowTick = 0; // 그림자는 2장에 한 번만 다시 그린다(그리기 호출이 줄어든다)
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.82;
 document.body.prepend(renderer.domElement);
@@ -1027,10 +1030,7 @@ const MX_BASE = { weaveL: 'Standing_Dodge_Left', weaveR: 'Standing_Dodge_Right',
   hitLight: 'Light_Hit_To_Head', hitHead2: 'Medium_Hit_To_Head', hitRib: 'Rib_Hit', stunned: 'Dizzy_Idle', limpWalk: 'Injured_Walk',
   strangled: 'Being_Strangled', throwVictim: 'Shoulder_Throw_Victim', hitUpper: 'Receiving_An_Uppercut', hitFace: 'Receive_Punch_To_The_Face', hitGroin: 'Kick_To_The_Groin', hitLegs: 'Hit_To_The_Legs',
   hitHeadBig: 'Big_Hit_To_Head', hitSideHead: 'Hit_On_Side_Of_Head', hitKidney: 'Big_Kidney_Hit', hitSide: 'Hit_On_Side_Of_Body', reactFront: 'Standing_React_Large_From_Front', reactGut: 'Standing_React_Large_Gut', shove: 'Shove_Reaction', sweepFall: 'Sweep_Fall', knockDown: 'Knocked_Down' }; // 모든 캐릭터 · gStance = 가드할 때 몸 자세
-const MX_PLAYER = { mxJab: 'Lead_Jab', mxCross: 'Cross_Punch', mxHook: 'Hook_Punch', upper: 'Uppercut', body: 'Body_Jab_Cross', side: 'Side_Kick', spin: 'Hurricane_Kick', fly: 'Flying_Kick', crescent: 'Inside_Crescent_Kick',
-  slam: 'Grab_And_Slam', headbutt: 'Headbutt', elbow: 'Elbow_Punch', knee: 'Knee_Kick_Lead',
-  kickM: 'Mma_Kick_Mirror', roundM: 'Roundhouse_Kick_Mirror', sideM: 'Side_Kick_Mirror', kneeM: 'Knee_Kick_Lead_Mirror',
-  duck: 'Ducking', wvL: 'Dodging', wvR: 'Dodging_Right', wvB: 'Dodging_Back', stomp: 'Stomping', stomp2: 'Stomp', strangle: 'Strangling', sThrow: 'Shoulder_Throw_Aggressor', fThrow: 'Flying_Shoulder_Throw', holdOff: 'Hold_Off_Assailant', pound: 'Punching', wvRM: 'Dodging_Right_Mirror', wvLM: 'Dodging_Mirror', duckM: 'Ducking_Mirror', stompM: 'Stomping_Mirror' }; // *M = 좌우를 뒤집은 판(반대 다리) // 내 캐릭터만(스타일별 기술)
+const MX_PLAYER = { mxJab: 'Lead_Jab', mxCross: 'Cross_Punch', fly: 'Flying_Kick', kickM: 'Mma_Kick_Mirror', wvL: 'Dodging', wvLM: 'Dodging_Mirror', wvB: 'Dodging_Back', stomp: 'Stomping', stompM: 'Stomping_Mirror', strangle: 'Strangling', sThrow: 'Shoulder_Throw_Aggressor', pound: 'Punching' /* 시작할 때는 기본 동작만 받는다 — 나머지는 상점에서 살 때 받는다 */ }; // *M = 좌우를 뒤집은 판(반대 다리) // 내 캐릭터만(스타일별 기술)
 const MX_FILES = { ...MX_BASE, ...MX_PLAYER };
 // 공격 동작은 「타격 순간」을 찾아 그 앞뒤만 잘라 쓴다: [재는 부위, 길이(초), 타격 순간이 놓일 자리(0~1)] — 준비 동작이 짧아져 연속 공격이 끊기지 않는다
 const MX_TRIM = { kick: ['foot', 0.72, 0.45], kickL: ['foot', 0.76, 0.45], side: ['foot', 0.72, 0.45], spin: ['foot', 0.85, 0.45], fly: ['foot', 0.8, 0.45], crescent: ['foot', 0.8, 0.45], knee: ['foot', 0.62, 0.45], kickM: ['foot', 0.72, 0.45], roundM: ['foot', 0.76, 0.45], sideM: ['foot', 0.72, 0.45], kneeM: ['foot', 0.62, 0.45],
@@ -3627,6 +3627,7 @@ function animate() {
   }
   clockEl.textContent = new Date().toTimeString().slice(0, 8);
   drawMinimap(t);
+  if ((shadowTick++ & 1) === 0) renderer.shadowMap.needsUpdate = true;
   composer.render();
   requestAnimationFrame(animate);
 }
@@ -3855,10 +3856,10 @@ else { document.getElementById('loading').style.display = 'none'; openCreator(fa
   log(SOLO ? `🧍 ${PLAYER_DEF.role} 입장 · 🤖 NPC 를 쓰러뜨려 코인을 벌고 B 상점에서 무기 · 방어구 구입 · 옷은 왼쪽 뒤 🚻 화장실 거울` : '🥊 오피스 난투 개장 · 직원 14명이 링에서 난투 중');
   spawnQuestGiver().catch((e) => console.warn('퀘스트 담당 불러오기 실패', e));
   startMultiplayer();
-  window.__ready = true;
+  trimShadows(); window.__ready = true;
 })();
 applyOpt(); // 저장된 옵션(화질 · 소리) 적용
-window.__debug = { MOTION, SLOTS, ms, owns, buyMotion, setSlot, setCmd, cmdOf, loadMotion, motionJobs, MOVES, moveState, knows, ELEM, elem, applyElem, footKey, LIB, ROOT_ON, rootAt, GRAB, CRIT, startHold, endHold, breakGuard, guardFx, get hold() { return hold; }, set forceCrit(v) { CRIT.chance = v ? 1 : 0.12; }, STYLE_FLOW, chainGap, chainAt, TIER, atkTier, skill, get hitTier() { return hitTier; }, GROUND, groundTarget, WEAVE, lastPress, CHAIN, comboFlow, updateCombo, GUARD_POSE, footAnim, WEAR, wear, buyWear, toggleWear, setWear, wearIds, weeksOf, injWeeks, INJ, injured, addInjury, healInjury, aimRing, FIST, setupFist, autoTarget, REACT, reactHit, grd, grdMax, FX, applyFx, fxOn, sta, STA, staMax, staPacks, useSta, LIB, QUEST_SPOT, props, phStatic, startDodge, DODGE, PARRY, SKILL_TREE, STYLES, COMBOS, eff, skill, skillLv, learnSkill, REGEN, moveRegen, ATK, profile, get pnlTab() { return pnlTab; }, set pnlTab(v) { pnlTab = v; }, showPnl, get pnlKind() { return pnlKind; }, get counterUntil() { return counterUntil; }, set guardAt(v) { guardAt = v; }, displayName, loseCoins, DEATH_TAX, OPT, toggleOptions, optOpen, overlayOpen, inLounge, ORGS, orgOf, FLEE, QUEST_KINDS, questCount, bugs, BUG, hitBugs, startEmote, nearSpot, SPOT, ROOM, NPC_AI, inOffice, get emote() { return emote; }, emoteCd, MODE, teamOf, ally, applyMode, openMode, updateNpc, sfx, SFX, knockProp, autoTarget, drops, dropCoins, comboAttack, combo, COMBOS, respawnNow, get deadAt() { return deadAt; }, props, grabOrThrow, get held() { return held; }, STYLES, FXS, toggleKeys, LIB, moveRegen, quest, questTalk, QUEST_SPOT, giveCoins, get coins() { return coins; }, addCoins, buy, SHOP, stat, toggleShop, refreshBoards, sta, GUARD, damage, say, inv, equip, nearItem, ITEM_SPOTS, heldMeshes, myVest, MP, profile, healPacks, REGEN, get reserve() { return reserve; }, nearAmmo, nearMirror, openCreator, MOVE, camera, get player() { return player; }, fighters, tickets, aim, cam, keys, act, colliders, gunState, GUN_TILT, GUN_SPOT, findCover, toggleCover, toggleCrouch, startRoll, groundAt, vaultTarget, jumpOrVault, startSlide, interact, startAttack, startReload, shoot, playAnim, busy };
+window.__debug = { renderer, scene, trimShadows, MOTION, SLOTS, ms, owns, buyMotion, setSlot, setCmd, cmdOf, loadMotion, motionJobs, MOVES, moveState, knows, ELEM, elem, applyElem, footKey, LIB, ROOT_ON, rootAt, GRAB, CRIT, startHold, endHold, breakGuard, guardFx, get hold() { return hold; }, set forceCrit(v) { CRIT.chance = v ? 1 : 0.12; }, STYLE_FLOW, chainGap, chainAt, TIER, atkTier, skill, get hitTier() { return hitTier; }, GROUND, groundTarget, WEAVE, lastPress, CHAIN, comboFlow, updateCombo, GUARD_POSE, footAnim, WEAR, wear, buyWear, toggleWear, setWear, wearIds, weeksOf, injWeeks, INJ, injured, addInjury, healInjury, aimRing, FIST, setupFist, autoTarget, REACT, reactHit, grd, grdMax, FX, applyFx, fxOn, sta, STA, staMax, staPacks, useSta, LIB, QUEST_SPOT, props, phStatic, startDodge, DODGE, PARRY, SKILL_TREE, STYLES, COMBOS, eff, skill, skillLv, learnSkill, REGEN, moveRegen, ATK, profile, get pnlTab() { return pnlTab; }, set pnlTab(v) { pnlTab = v; }, showPnl, get pnlKind() { return pnlKind; }, get counterUntil() { return counterUntil; }, set guardAt(v) { guardAt = v; }, displayName, loseCoins, DEATH_TAX, OPT, toggleOptions, optOpen, overlayOpen, inLounge, ORGS, orgOf, FLEE, QUEST_KINDS, questCount, bugs, BUG, hitBugs, startEmote, nearSpot, SPOT, ROOM, NPC_AI, inOffice, get emote() { return emote; }, emoteCd, MODE, teamOf, ally, applyMode, openMode, updateNpc, sfx, SFX, knockProp, autoTarget, drops, dropCoins, comboAttack, combo, COMBOS, respawnNow, get deadAt() { return deadAt; }, props, grabOrThrow, get held() { return held; }, STYLES, FXS, toggleKeys, LIB, moveRegen, quest, questTalk, QUEST_SPOT, giveCoins, get coins() { return coins; }, addCoins, buy, SHOP, stat, toggleShop, refreshBoards, sta, GUARD, damage, say, inv, equip, nearItem, ITEM_SPOTS, heldMeshes, myVest, MP, profile, healPacks, REGEN, get reserve() { return reserve; }, nearAmmo, nearMirror, openCreator, MOVE, camera, get player() { return player; }, fighters, tickets, aim, cam, keys, act, colliders, gunState, GUN_TILT, GUN_SPOT, findCover, toggleCover, toggleCrouch, startRoll, groundAt, vaultTarget, jumpOrVault, startSlide, interact, startAttack, startReload, shoot, playAnim, busy };
 animate();
 </script>
 </body>
