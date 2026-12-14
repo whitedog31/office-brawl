@@ -124,10 +124,14 @@
   #mode button { width: 210px; padding: 20px 14px; border: 2px solid #3b4152; border-radius: 16px; background: #2c3140; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; font: inherit; }
   #mode button:hover { border-color: #ffd34d; background: #343a4c; } #mode .mi { font-size: 44px; } #mode b { font-size: 19px; } #mode i { font-style: normal; font-size: 13px; opacity: .75; line-height: 1.4; }
   #create { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(16,18,24,.94); z-index: 20; color: #fff; }
-  #create .box { display: flex; gap: 22px; background: #232733; border-radius: 18px; padding: 22px 26px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  #create .box { display: flex; gap: 22px; max-height: 94vh; box-sizing: border-box; align-items: flex-start; background: #232733; border-radius: 18px; padding: 22px 26px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
   #create h2 { margin: 0 0 12px; color: #ffd34d; font-size: 22px; }
   #create canvas { width: 300px; height: 400px; border-radius: 14px; background: radial-gradient(#3b4252, #1b1e26); }
-  #create .right { width: 420px; display: flex; flex-direction: column; gap: 10px; }
+  #create .right { width: 420px; display: flex; flex-direction: column; gap: 10px; max-height: calc(94vh - 44px); overflow-y: auto; padding-right: 6px; }
+  #create .grid.dots { display: flex; flex-wrap: wrap; gap: 7px; max-height: none; overflow: visible; }
+  #create .grid.dots button { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 3px solid #232733; outline: 1px solid rgba(255,255,255,.35); flex: 0 0 auto; }
+  #create .grid.dots button.on { border-color: #232733; outline: 3px solid #ffd34d; }
+  #create .right > * { flex-shrink: 0; }
   #create label { font-size: 13px; color: #aab3c5; }
   #create input { font: inherit; font-size: 16px; padding: 9px 12px; border-radius: 10px; border: 0; background: #fff; color: #222; }
   #create .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-height: 150px; overflow: auto; }
@@ -197,7 +201,7 @@
     <label for="nick">닉네임 (자유롭게 · 최대 12자)</label><input id="nick" maxlength="12" placeholder="예: 번개주먹">
     <div style="display:flex;gap:8px"><div style="flex:1"><label for="rank">직급 (자유롭게 · 최대 6자)</label><input id="rank" maxlength="6" placeholder="예: 매니저" list="rank-list"><datalist id="rank-list"><option value="인턴"><option value="사원"><option value="매니저"><option value="책임"><option value="팀장"><option value="실장"></datalist></div><div style="flex:1"><label for="ptitle">칭호 (자유롭게 · 최대 8자)</label><input id="ptitle" maxlength="8" placeholder="예: 야근의 신" list="title-list"><datalist id="title-list"><option value="야근의 신"><option value="칼퇴 요정"><option value="버그 헌터"><option value="배포 장인"><option value="회의 파괴자"><option value="커피 중독"></datalist></div></div>
     <div style="display:none"><label>격투 스타일</label><div class="grid" id="styles"></div><div class="note" id="style-desc"></div></div>
-    <label>① 성별</label><div class="grid" id="sexes"></div><label>② 옷 (고르면 왼쪽에 미리보기)</label><div class="grid" id="outfits"></div><label>③ 입힐 아이템 — 여러 개 고를 수 있음(자리마다 하나)</label><div class="grid" id="starts"></div><label id="recent-lbl">최근 입은 조합</label><div class="grid" id="recents"></div>
+    <label>① 성별</label><div class="grid" id="sexes"></div><label>② 옷 모양 (고르면 왼쪽에 미리보기)</label><div class="grid" id="outfits"></div><label>③ 상의 색 <b id="top-nm" style="color:#fff"></b></label><div class="grid dots" id="tops"></div><label>④ 하의 색 <b id="bot-nm" style="color:#fff"></b></label><div class="grid dots" id="bots"></div><label>⑤ 입힐 아이템 — 여러 개 고를 수 있음(자리마다 하나) · 고르면 미리보기에 바로 입혀짐</label><div class="grid" id="starts"></div><label id="recent-lbl">최근 입은 조합</label><div class="grid" id="recents"></div>
     <div class="note" id="create-note">미리보기를 마우스로 끌면 돌아갑니다 · 고른 값은 이 브라우저에 저장됩니다</div>
     <button class="go" id="create-go">입장</button></div></div></div>
 <div id="loading"><div>🥊 오피스 난투 입장 중…</div><div class="bar"><i id="load-bar"></i></div><div id="load-text" style="font-size:14px;color:#aab"></div></div>
@@ -1412,6 +1416,20 @@ function wearParts(id) { // [붙일 자리, 모양] 목록 — 좌표는 붙일 
     default: return [];
   }
 }
+/* 👕 상의 · 하의 색 — 사람 모델은 옷이 몸과 한 덩어리라, 뼈 기준으로 영역을 나눠 색만 따로 입힌다(살색 부분은 건드리지 않는다) */
+const CLOTH_COLORS = [['', '기본'], ['#f2f2f2', '흰색'], ['#23272f', '검정'], ['#6b7280', '회색'], ['#1f3a5f', '남색'], ['#2563eb', '파랑'], ['#1e8e4a', '초록'], ['#c0392b', '빨강'], ['#e67e22', '주황'], ['#f2c230', '노랑'], ['#8e44ad', '보라'], ['#f48fb1', '분홍'], ['#c8a97e', '베이지']];
+const clothOk = (c) => (CLOTH_COLORS.some((x) => x[0] === c) ? c : '');
+function tintClothes(obj, top, bot) { top = clothOk(top); bot = clothOk(bot);
+  obj.traverse((o) => { if (!o.isSkinnedMesh || !o.geometry.attributes.skinIndex) return; const mats = Array.isArray(o.material) ? o.material : [o.material]; if (!mats.some((m) => /body/i.test(m.name))) return;
+    const geo = o.geometry; if (!geo.attributes.aPart) { const si = geo.attributes.skinIndex; const sw = geo.attributes.skinWeight; const arr = new Float32Array(si.count); const part = o.skeleton.bones.map((b) => (/Spine|Clavicle|UpperArm|Forearm/.test(b.name) ? 1 : /Pelvis|Thigh|Calf/.test(b.name) ? 2 : 0));
+      for (let i = 0; i < si.count; i++) { let bi = 0; let bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; bi = si.getComponent(i, k); } } arr[i] = part[bi] || 0; } geo.setAttribute('aPart', new THREE.BufferAttribute(arr, 1)); }
+    const conv = (m) => { if (!/body/i.test(m.name)) return m; const src = m.userData.tintSrc || m; const c = src.clone(); c.userData.tintSrc = src; if (!top && !bot) return src;
+      const u = { uTop: { value: new THREE.Color(top || '#ffffff') }, uBot: { value: new THREE.Color(bot || '#ffffff') }, uOn: { value: new THREE.Vector2(top ? 1 : 0, bot ? 1 : 0) } };
+      c.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart; varying float vPart;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPart = aPart;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPart; uniform vec3 uTop; uniform vec3 uBot; uniform vec2 uOn;').replace('#include <map_fragment>', '#include <map_fragment>\n{ float pt = floor(vPart + 0.5); float on = pt > 1.5 ? uOn.y : (pt > 0.5 ? uOn.x : 0.0); vec3 c0 = diffuseColor.rgb; bool skin = c0.r > 0.25 && c0.g > c0.r * 0.42 && c0.g < c0.r * 0.78 && c0.b < c0.g * 0.9 && (c0.r - c0.b) > 0.12; if (on > 0.5 && !skin) { float l = dot(c0, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = (pt > 1.5 ? uBot : uTop) * (0.3 + l * 1.3); } }'); };
+      c.customProgramCacheKey = () => 'clothTint'; c.needsUpdate = true; return c; };
+    o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material); }); }
 function setWear(f, ids) { // 입은 목록이 바뀌면 모양을 다시 만든다
   if (!f.wear) f.wear = { ids: '', parts: [] }; if (f.wear.ids === ids) return;
   f.wear.parts.forEach((x) => scene.remove(x.g)); f.wear.parts = []; f.wear.ids = ids;
@@ -2761,7 +2779,7 @@ function tickFade() { if (!player || (fadeTick++ % 3)) return; const to = _fdA.c
   faded.forEach((m0, o) => { if (hit.has(o)) return; o.material.dispose(); o.material = m0; faded.delete(o); }); }
 /* 📰 업데이트 내역 */
 const NEWS = [
-  ['12/14 · 최신', ['자동 조준 수정: 화면을 돌려도 가까운 상대 쪽으로 침', 'Tab 을 누르는 동안 순위표(쓰러뜨림 · 쓰러짐) 표시', '화면 아래에 지금 노리는 상대(자동 / 한 명 고정)와 바꾸는 키(D)를 항상 표시', '옆 피하기를 크게 빠지는 동작으로 교체(약 1.8m 옆으로 발을 디뎌 빠짐)', '피하는 동안 방향키로 미끄러지던 문제 수정 · 피하기 성공 때 슬로모션과 「피했다!」', '커맨드 인식 개선: 치는 도중 넣은 방향 커맨드가 그대로 나감 · 타격 직후 바로 이어짐 · 방향키를 조금 늦게 눌러도 인정', '이동 = 화살표 · Shift 막기(Shift + ← / → 피하기) · Ctrl 엎드리기 · X 달리기', '공격 키를 연타해도 마지막 입력 하나만 기억', '맞은 자리에 붉은 멍 · 핏자국 · 바닥 핏방울 · 쓰러지면 「전치 N주입니다」 진단', '카메라를 가리는 벽 · 물건 반투명', '1:1 대결 링 + 관중 · 훈련장(K) + 샌드백 · 이 업데이트 내역 창(J)']],
+  ['12/14 · 최신', ['캐릭터 만들기: 고른 아이템이 미리보기에 바로 입혀짐 · 상의 색과 하의 색을 따로 고르기(13색)', '자동 조준 수정: 화면을 돌려도 가까운 상대 쪽으로 침', 'Tab 을 누르는 동안 순위표(쓰러뜨림 · 쓰러짐) 표시', '화면 아래에 지금 노리는 상대(자동 / 한 명 고정)와 바꾸는 키(D)를 항상 표시', '옆 피하기를 크게 빠지는 동작으로 교체(약 1.8m 옆으로 발을 디뎌 빠짐)', '피하는 동안 방향키로 미끄러지던 문제 수정 · 피하기 성공 때 슬로모션과 「피했다!」', '커맨드 인식 개선: 치는 도중 넣은 방향 커맨드가 그대로 나감 · 타격 직후 바로 이어짐 · 방향키를 조금 늦게 눌러도 인정', '이동 = 화살표 · Shift 막기(Shift + ← / → 피하기) · Ctrl 엎드리기 · X 달리기', '공격 키를 연타해도 마지막 입력 하나만 기억', '맞은 자리에 붉은 멍 · 핏자국 · 바닥 핏방울 · 쓰러지면 「전치 N주입니다」 진단', '카메라를 가리는 벽 · 물건 반투명', '1:1 대결 링 + 관중 · 훈련장(K) + 샌드백 · 이 업데이트 내역 창(J)']],
   ['12/14', ['훅 · 어퍼컷 등에서 캐릭터가 사라지던 문제 수정', 'NPC 도 막기 사용 · 막으며 받는 동작 4종(가운데 · 몸통 · 좌 · 우)', '탈 8종 · 1:1 대결 모드(선수 2명 + 응원) · 응원 액션 4종', '방향 커맨드 17종 · 머리 위 커맨드 표시 · 타깃 전환(D) · 변신 5종 · 벽 너머 타격 차단', '동작별 강화(피해 · 속도 · 밀어내기 · 사거리 5단계) · 동작 상점 68개와 미리보기', '시작 로딩 줄임 · 그림자 최적화 · Poly Haven 가림막 · 모니터', '복싱 전용 · Mixamo 동작 원본 그대로 · 위빙 · 밟기 · 조르기 · 메치기 · 크리티컬']],
   ['12/11', ['맞는 동작 다양화 · 다리 부상 때 절뚝임 · 부위별 부상(전치 n주)', '가드 자세와 가드 게이지(HP · SP · GD 세 줄)', '옷장: 악세서리 13종 · 다른 접속자에게도 보임', '격투 스타일 · 스킬 트리 · 기력 · 상태 이상 · 날아차기', '팀전(레드 대 블루 · 봇 투입) · 방 나누기 · 피하기 / 패링 / 카운터', '오피스 난투 첫 공개 — 화면 · 같이 하기 서버']],
 ];
@@ -3826,7 +3844,7 @@ function animate() {
     if (gunState.held) attachGun(player);
     if (heldMeshes[inv.equip]) attachToHand(player, heldMeshes[inv.equip], MELEE_TILT);
     if (myVest.visible) attachVest(player, myVest);
-    if (!player.wear) setWear(player, wearIds()); updateWear(player);
+    if (!player.wear) setWear(player, wearIds()); updateWear(player); if (player.model && player.tintOf !== player.model) { player.tintOf = player.model; if (profile.top || profile.bot) tintClothes(player.model, profile.top, profile.bot); }
     muzzleLight.intensity = Math.max(0, muzzleLight.intensity - dt * 120);
     flash.t -= dt;
     flash.sp.visible = flash.t > 0;
@@ -4011,12 +4029,17 @@ async function previewModel(file) {
   const sx = /Female/.test(file) ? 'f' : 'm';
   if (!pv.idle[sx]) pv.idle[sx] = await loadRbClip(sx, RB_CLIPS.idle);
   if (tk !== pv.token) return;
-  pv.holder.clear(); pv.holder.add(obj);
+  pv.holder.clear(); pv.holder.add(obj); pv.obj = obj; pvDress();
   pv.mixer = new THREE.AnimationMixer(obj); pv.mixer.clipAction(pv.idle[sx]).play();
   document.getElementById('create-note').textContent = '미리보기를 마우스로 끌면 돌아갑니다 · 고른 값은 이 브라우저에 저장됩니다';
 }
+const pvLook = { ids: '', top: '', bot: '' }; const pvF = { model: null, heading: 0, wear: { ids: '', parts: [] }, wearBones: null };
+function pvDress() { if (!pv.obj) return; /* 미리보기 캐릭터에 고른 아이템 · 상의 · 하의 색을 바로 입힌다 */
+  pvF.wear.parts.forEach((x) => pv.sc.remove(x.g)); pvF.wear.parts = []; pvF.model = pv.obj; pvF.wearBones = null;
+  pvLook.ids.split(',').filter((k) => WEAR[k]).forEach((k) => wearParts(k).forEach(([anchor, g]) => { pv.sc.add(g); pvF.wear.parts.push({ anchor, g }); }));
+  tintClothes(pv.obj, pvLook.top, pvLook.bot); }
 const pvClock = new THREE.Clock();
-(function pvLoop() { if (creatorOpen()) { const d = pvClock.getDelta(); if (pv.mixer) pv.mixer.update(d); pv.r.render(pv.sc, pv.cm); } else pvClock.getDelta(); requestAnimationFrame(pvLoop); })();
+(function pvLoop() { if (creatorOpen()) { const d = pvClock.getDelta(); if (pv.mixer) pv.mixer.update(d); if (pvF.model && pvF.wear.parts.length) { pv.holder.updateMatrixWorld(true); pvF.heading = pv.holder.rotation.y; updateWear(pvF); } pv.r.render(pv.sc, pv.cm); } else pvClock.getDelta(); requestAnimationFrame(pvLoop); })();
 function openMode() { // 1단계: 개인전 / 팀전 → 2단계(팀전): 레드 / 블루 — 팀마다 정원 15명, 참여 인원을 2초마다 서버에서 받아 보여 준다
   const el = document.getElementById('mode'); el.style.display = 'flex';
   const row = el.querySelector('.mrow'); const h = el.querySelector('h2'); const sub = el.querySelector('.msub'); let timer = 0;
@@ -4076,15 +4099,18 @@ function openCreator(inGame) {
   /* ① 성별 → ② 옷 → ③ 아이템(여러 개) · 최근 입은 조합은 localStorage 에 6개까지 남긴다 */
   let sex = /Female/.test(sel) ? 'f' : 'm'; const sexEl = document.getElementById('sexes'); const startEl = document.getElementById('starts'); const recEl = document.getElementById('recents');
   const picks = {}; Object.entries(wear.on).forEach(([slot, id]) => { if (WEAR[id] && wear.owned.includes(id)) picks[slot] = id; });
+  let selTop = clothOk(profile.top); let selBot = clothOk(profile.bot); const syncPv = () => { pvLook.ids = Object.values(picks).join(','); pvLook.top = selTop; pvLook.bot = selBot; pvDress(); };
+  const drawCloth = (elId, get, set) => { const el = document.getElementById(elId); el.innerHTML = ''; CLOTH_COLORS.forEach(([c, nm]) => { const b = document.createElement('button'); b.title = nm; b.dataset.c = nm; b.style.background = c || 'linear-gradient(135deg,#777 50%,#ddd 50%)'; b.className = get() === c ? 'on' : ''; b.onclick = () => { set(c); drawCloth(elId, get, set); syncPv(); }; el.appendChild(b); }); document.getElementById(elId === 'tops' ? 'top-nm' : 'bot-nm').textContent = `· ${(CLOTH_COLORS.find((x) => x[0] === get()) || ['', '기본'])[1]}`; };
+  const drawCloths = () => { drawCloth('tops', () => selTop, (c) => { selTop = c; }); drawCloth('bots', () => selBot, (c) => { selBot = c; }); };
   const startIds = Object.keys(WEAR).filter((k) => WEAR[k].price <= 60 || wear.owned.includes(k));
   const drawOutfits = () => { grid.innerHTML = ''; OUTFITS.filter(([file]) => /Female/.test(file) === (sex === 'f')).forEach(([file, name]) => { const b = document.createElement('button'); b.textContent = name.replace(/ \((남|여)\)$/, ''); b.className = file === sel ? 'on' : ''; b.onclick = () => { sel = file; drawOutfits(); previewModel(file); }; grid.appendChild(b); }); };
   const drawSex = () => { sexEl.innerHTML = ''; [['m', '🧑 남자'], ['f', '👩 여자']].forEach(([k, t]) => { const b = document.createElement('button'); b.textContent = t; b.className = k === sex ? 'on' : ''; b.onclick = () => { if (sex === k) return; sex = k; sel = OUTFITS.find(([file]) => /Female/.test(file) === (sex === 'f'))[0]; drawSex(); drawOutfits(); previewModel(sel); }; sexEl.appendChild(b); }); };
-  const drawStarts = () => { startEl.innerHTML = ''; startIds.forEach((id) => { const it = WEAR[id]; const b = document.createElement('button'); b.textContent = `${it.icon} ${it.name}`; b.title = WEAR_SLOTS[it.slot] || it.slot; b.className = picks[it.slot] === id ? 'on' : ''; b.onclick = () => { if (picks[it.slot] === id) delete picks[it.slot]; else picks[it.slot] = id; drawStarts(); }; startEl.appendChild(b); }); };
+  const drawStarts = () => { startEl.innerHTML = ''; startIds.forEach((id) => { const it = WEAR[id]; const b = document.createElement('button'); b.textContent = `${it.icon} ${it.name}`; b.title = WEAR_SLOTS[it.slot] || it.slot; b.className = picks[it.slot] === id ? 'on' : ''; b.onclick = () => { if (picks[it.slot] === id) delete picks[it.slot]; else picks[it.slot] = id; drawStarts(); syncPv(); }; startEl.appendChild(b); }); };
   const recents = (() => { try { return (JSON.parse(localStorage.getItem('ring.outfits.v1')) || []).filter((r) => r && OUTFIT_FILES.has(r.file)); } catch (e) { return []; } })();
   document.getElementById('recent-lbl').style.display = recents.length ? '' : 'none';
-  recEl.innerHTML = ''; recents.forEach((r) => { const b = document.createElement('button'); const nm = (OUTFITS.find((o) => o[0] === r.file) || ['', r.file])[1]; const ws = String(r.wear || '').split(',').filter((k) => WEAR[k]); b.textContent = `${nm}${ws.length ? ' + ' + ws.map((k) => WEAR[k].icon).join('') : ''}`; b.onclick = () => { sel = r.file; sex = /Female/.test(sel) ? 'f' : 'm'; Object.keys(picks).forEach((k) => delete picks[k]); ws.forEach((k) => { picks[WEAR[k].slot] = k; }); drawSex(); drawOutfits(); drawStarts(); previewModel(sel); }; recEl.appendChild(b); });
-  const saveLook = () => { Object.values(picks).forEach((id) => { if (!wear.owned.includes(id)) wear.owned.push(id); }); wear.on = { ...picks }; saveWear(); const ws = Object.values(picks).sort().join(','); const list = [{ file: sel, wear: ws, t: Date.now() }].concat(recents.filter((r) => !(r.file === sel && (r.wear || '') === ws))).slice(0, 6); try { localStorage.setItem('ring.outfits.v1', JSON.stringify(list)); } catch (e) { /* 저장 못 해도 진행 */ } };
-  drawSex(); drawOutfits(); drawStarts();
+  recEl.innerHTML = ''; recents.forEach((r) => { const b = document.createElement('button'); const nm = (OUTFITS.find((o) => o[0] === r.file) || ['', r.file])[1]; const ws = String(r.wear || '').split(',').filter((k) => WEAR[k]); b.textContent = `${nm}${ws.length ? ' + ' + ws.map((k) => WEAR[k].icon).join('') : ''}`; b.onclick = () => { sel = r.file; sex = /Female/.test(sel) ? 'f' : 'm'; Object.keys(picks).forEach((k) => delete picks[k]); ws.forEach((k) => { picks[WEAR[k].slot] = k; }); selTop = clothOk(r.top); selBot = clothOk(r.bot); drawSex(); drawOutfits(); drawStarts(); drawCloths(); syncPv(); previewModel(sel); }; recEl.appendChild(b); });
+  const saveLook = () => { Object.values(picks).forEach((id) => { if (!wear.owned.includes(id)) wear.owned.push(id); }); wear.on = { ...picks }; saveWear(); const ws = Object.values(picks).sort().join(','); const list = [{ file: sel, wear: ws, top: selTop, bot: selBot, t: Date.now() }].concat(recents.filter((r) => !(r.file === sel && (r.wear || '') === ws && (r.top || '') === selTop && (r.bot || '') === selBot))).slice(0, 6); try { localStorage.setItem('ring.outfits.v1', JSON.stringify(list)); } catch (e) { /* 저장 못 해도 진행 */ } };
+  drawSex(); drawOutfits(); drawStarts(); drawCloths(); syncPv();
   const rank = document.getElementById('rank'); rank.value = profile.rank || '';
   const ptitle = document.getElementById('ptitle'); ptitle.value = profile.title || '';
   let selStyle = STYLES[profile.style] ? profile.style : 'boxing';
@@ -4102,7 +4128,7 @@ function openCreator(inGame) {
   previewModel(sel);
   document.getElementById('create-go').onclick = () => {
     profile.style = 'boxing'; profile.rank = rank.value.trim().slice(0, 6); profile.title = ptitle.value.trim().slice(0, 8);
-    saveLook(); profile.file = sel; profile.nick = nick.value.trim().slice(0, 12) || '나'; profile.org = dept.value; profile.dept = profile.org === 'none' ? '' : ORGS[profile.org].name;
+    saveLook(); profile.file = sel; profile.top = selTop; profile.bot = selBot; profile.nick = nick.value.trim().slice(0, 12) || '나'; profile.org = dept.value; profile.dept = profile.org === 'none' ? '' : ORGS[profile.org].name;
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (e) { /* 저장 못 해도 이번 판은 진행 */ }
     if (inGame) { location.reload(); return; }
     createEl.style.display = 'none';
