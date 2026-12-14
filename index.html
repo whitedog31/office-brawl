@@ -1031,7 +1031,7 @@ function addKickSide(obj, clips, SD, clipName) {
   } catch (e) { console.warn('발차기 동작 만들기 실패', e); }
 }
 // Mixamo 동작(mixamo.com 에서 받은 FBX · 뼈 이름 mixamorig*) — 같은 방식으로 옮겨 심는다. 파일이 없으면 손으로 만든 동작을 그대로 쓴다
-const MX_BASE = { cheerA: 'Clapping', cheerB: 'Cheering', cheerC: 'Rallying', cheerD: 'Victory', weaveL: 'Standing_Dodge_Left', weaveR: 'Standing_Dodge_Right', backstep: 'Standing_Dodge_Backward', kick: 'Mma_Kick', kickL: 'Roundhouse_Kick', climb: 'Climbing_To_Top', vaultM: 'Vault_Over_Box',
+const MX_BASE = { gHit: 'Center_Block', gHitBody: 'Body_Block', gHitL: 'Left_Block', gHitR: 'Right_Block', cheerA: 'Clapping', cheerB: 'Cheering', cheerC: 'Rallying', cheerD: 'Victory', weaveL: 'Standing_Dodge_Left', weaveR: 'Standing_Dodge_Right', backstep: 'Standing_Dodge_Backward', kick: 'Mma_Kick', kickL: 'Roundhouse_Kick', climb: 'Climbing_To_Top', vaultM: 'Vault_Over_Box',
   hitHead: 'Head_Hit', hitBody: 'Stomach_Hit', hitBig: 'Big_Stomach_Hit', guardBreak: 'Standing_Block_React_Large', thrown: 'Getting_Thrown', gStance: 'Mma_Idle',
   hitLight: 'Light_Hit_To_Head', hitHead2: 'Medium_Hit_To_Head', hitRib: 'Rib_Hit', stunned: 'Dizzy_Idle', limpWalk: 'Injured_Walk',
   strangled: 'Being_Strangled', throwVictim: 'Shoulder_Throw_Victim', hitUpper: 'Receiving_An_Uppercut', hitFace: 'Receive_Punch_To_The_Face', hitGroin: 'Kick_To_The_Groin', hitLegs: 'Hit_To_The_Legs',
@@ -2502,6 +2502,9 @@ function damage(target, amount, dir, attacker, kind = '') {
     amount -= blocked; guarded = true;
     grd.v -= blocked * GUARD.costPerDmg * (1 - eff('sta')) + (LAUNCH.includes(kind) ? 30 : 0); // 큰 발차기는 가드를 크게 깎는다
     powText(target.g.position.clone().add(v3(0, 1.9, 0)), '막음!', '#4dc3ff'); sfx('guard'); guardFx(target);
+    { const side = attacker ? rightOf(target.heading).dot(_p1.set(attacker.g.position.x - target.g.position.x, 0, attacker.g.position.z - target.g.position.z)) : 0; /* 막으며 받는 동작(Mixamo 복싱 묶음): 크게 = 밀리며 막기 · 몸통 = 몸통 막기 · 얼굴 = 가운데/좌/우 막기 */
+      const gk = LAUNCH.includes(kind) || blocked >= 12 ? 'guardBreak' : ['kick', 'side', 'knee', 'body', 'round', 'sweep'].includes(kind) ? 'gHitBody' : kind === 'hook' ? (side > 0 ? 'gHitL' : 'gHitR') : 'gHit';
+      if (target.actions[gk]) { playAnim(target, gk, { once: true, fade: 0.08, force: true, speed: gk === 'gHitBody' ? 2.2 : 1.3 }); target.lastGuardHit = gk; /* 몸통 막기는 원본이 3.4초라 조금 빠르게 */ } }
     if (grd.v <= 0) breakGuard(target);
   }
   if (target.isPlayer && inv.armor > 0) {
