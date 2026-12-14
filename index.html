@@ -1022,20 +1022,25 @@ function addKickSide(obj, clips, SD, clipName) {
 // Mixamo 동작(mixamo.com 에서 받은 FBX · 뼈 이름 mixamorig*) — 같은 방식으로 옮겨 심는다. 파일이 없으면 손으로 만든 동작을 그대로 쓴다
 const MX_BASE = { weaveL: 'Standing_Dodge_Left', weaveR: 'Standing_Dodge_Right', backstep: 'Standing_Dodge_Backward', kick: 'Mma_Kick', kickL: 'Roundhouse_Kick', climb: 'Climbing_To_Top', vaultM: 'Vault_Over_Box',
   hitHead: 'Head_Hit', hitBody: 'Stomach_Hit', hitBig: 'Big_Stomach_Hit', guardBreak: 'Standing_Block_React_Large', thrown: 'Getting_Thrown', gStance: 'Mma_Idle',
-  hitLight: 'Light_Hit_To_Head', hitHead2: 'Medium_Hit_To_Head', hitRib: 'Rib_Hit', stunned: 'Dizzy_Idle', limpWalk: 'Injured_Walk' }; // 모든 캐릭터 · gStance = 가드할 때 몸 자세
+  hitLight: 'Light_Hit_To_Head', hitHead2: 'Medium_Hit_To_Head', hitRib: 'Rib_Hit', stunned: 'Dizzy_Idle', limpWalk: 'Injured_Walk',
+  strangled: 'Being_Strangled', throwVictim: 'Shoulder_Throw_Victim',
+  hitHeadBig: 'Big_Hit_To_Head', hitSideHead: 'Hit_On_Side_Of_Head', hitKidney: 'Big_Kidney_Hit', hitSide: 'Hit_On_Side_Of_Body', reactFront: 'Standing_React_Large_From_Front', reactGut: 'Standing_React_Large_Gut', shove: 'Shove_Reaction', sweepFall: 'Sweep_Fall', knockDown: 'Knocked_Down' }; // 모든 캐릭터 · gStance = 가드할 때 몸 자세
 const MX_PLAYER = { mxJab: 'Lead_Jab', mxCross: 'Cross_Punch', mxHook: 'Hook_Punch', upper: 'Uppercut', body: 'Body_Jab_Cross', side: 'Side_Kick', spin: 'Hurricane_Kick', fly: 'Flying_Kick', crescent: 'Inside_Crescent_Kick',
   slam: 'Grab_And_Slam', headbutt: 'Headbutt', elbow: 'Elbow_Punch', knee: 'Knee_Kick_Lead',
-  kickM: 'Mma_Kick_Mirror', roundM: 'Roundhouse_Kick_Mirror', sideM: 'Side_Kick_Mirror', kneeM: 'Knee_Kick_Lead_Mirror' }; // *M = 좌우를 뒤집은 판(반대 다리) // 내 캐릭터만(스타일별 기술)
+  kickM: 'Mma_Kick_Mirror', roundM: 'Roundhouse_Kick_Mirror', sideM: 'Side_Kick_Mirror', kneeM: 'Knee_Kick_Lead_Mirror',
+  duck: 'Ducking', wvL: 'Dodging', wvR: 'Dodging_Right', wvB: 'Dodging_Back', stomp: 'Stomping', stomp2: 'Stomp', strangle: 'Strangling', sThrow: 'Shoulder_Throw_Aggressor', fThrow: 'Flying_Shoulder_Throw', holdOff: 'Hold_Off_Assailant', pound: 'Punching', wvRM: 'Dodging_Right_Mirror', duckM: 'Ducking_Mirror', stompM: 'Stomping_Mirror' }; // *M = 좌우를 뒤집은 판(반대 다리) // 내 캐릭터만(스타일별 기술)
 const MX_FILES = { ...MX_BASE, ...MX_PLAYER };
 // 공격 동작은 「타격 순간」을 찾아 그 앞뒤만 잘라 쓴다: [재는 부위, 길이(초), 타격 순간이 놓일 자리(0~1)] — 준비 동작이 짧아져 연속 공격이 끊기지 않는다
 const MX_TRIM = { kick: ['foot', 0.72, 0.45], kickL: ['foot', 0.76, 0.45], side: ['foot', 0.72, 0.45], spin: ['foot', 0.85, 0.45], fly: ['foot', 0.8, 0.45], crescent: ['foot', 0.8, 0.45], knee: ['foot', 0.62, 0.45], kickM: ['foot', 0.72, 0.45], roundM: ['foot', 0.76, 0.45], sideM: ['foot', 0.72, 0.45], kneeM: ['foot', 0.62, 0.45],
   mxJab: ['hand', 0.42, 0.35], mxCross: ['hand', 0.5, 0.4], mxHook: ['hand', 0.58, 0.45], upper: ['hand', 0.6, 0.45], body: ['hand', 0.5, 0.35], elbow: ['hand', 0.52, 0.45], headbutt: ['head', 0.5, 0.35], slam: ['hand', 0.95, 0.45] };
 const MX_HOLD = { gCenter: 1, gBody: 1, gOut: 1, gIn: 1 }; // 한 번 막고 끝나는 동작 → 팔이 가장 높은 순간만 잘라 그 자세로 멈춰 있게 한다
-const MX_KEEP_Y = { vaultM: true, kick: true, kickL: true, side: true, spin: true, fly: true, crescent: true, knee: true, thrown: true, kickM: true, roundM: true, sideM: true, kneeM: true };
+const MX_DROP_Y = {}; // 골반 높이를 고정할 동작(지금은 없음)
+const MX_KEEP_Y = { vaultM: true, kick: true, kickL: true, side: true, spin: true, fly: true, crescent: true, knee: true, thrown: true, kickM: true, roundM: true, sideM: true, kneeM: true,
+  weaveL: true, weaveR: true, backstep: true, duck: true, wvL: true, wvR: true, wvB: true, duckM: true, wvRM: true, stomp: true, stomp2: true, strangle: true, strangled: true, sThrow: true, throwVictim: true, fThrow: true, holdOff: true, dlt: true, stompM: true, sweepFall: true, knockDown: true, hitLeg: true, reactGut: true }; // 숙이거나 넘어지는 동작은 골반 높이를 살려야 발이 뜨지 않는다
 const KICK_PAIR = { kick: 'kickM', kickM: 'kick', kickL: 'roundM', roundM: 'kickL', side: 'sideM', sideM: 'side', knee: 'kneeM', kneeM: 'knee' }; // 같은 발차기의 반대 다리 판
 const footAnim = (an, left) => { const ft = LIB.mx && LIB.mx.foot; const want = left ? 'L' : 'R'; if (!ft || !ft[an] || ft[an] === want || !KICK_PAIR[an]) return an; if (KICK_PAIR[an] && ft[KICK_PAIR[an]] === want) return KICK_PAIR[an]; const alt = ['kick', 'kickM', 'kickL', 'side', 'sideM'].find((k) => ft[k] === want); return alt || an; }; // 누른 발(N 왼발 · M 오른발)에 맞는 다리로 찬다
 // 다른 화면 · NPC 에 없는 동작은 기본 동작으로 대신한다
-const ANIM_FB = { hitLight: 'hit', hitHead2: 'hit', hitRib: 'hit', stunned: 'idle', limpWalk: 'walk', gStance: 'guard', kickM: 'kick', roundM: 'kick', sideM: 'kick', kneeM: 'kick', mxJab: 'jab', mxCross: 'cross', mxHook: 'hook', upper: 'hook', body: 'jab', elbow: 'cross', headbutt: 'jab', slam: 'hook', side: 'kick', spin: 'kick', fly: 'kick', crescent: 'kick', knee: 'kick', hitHead: 'hit', hitBody: 'hit', hitBig: 'knockback', thrown: 'death' };
+const ANIM_FB = { hitHeadBig: 'hitHead', hitSideHead: 'hitHead', hitLeg: 'hitBody', hitKidney: 'hitBody', hitSide: 'hitBody', reactFront: 'hitHead', reactGut: 'hitBody', shove: 'knockback', sweepFall: 'death', knockDown: 'death', strangled: 'stunned', throwVictim: 'death', strangle: 'gStance', stompM: 'stomp', wvRM: 'weaveL', wvR: 'weaveR', hitLight: 'hit', hitHead2: 'hit', hitRib: 'hit', stunned: 'idle', limpWalk: 'walk', gStance: 'guard', kickM: 'kick', roundM: 'kick', sideM: 'kick', kneeM: 'kick', mxJab: 'jab', mxCross: 'cross', mxHook: 'hook', upper: 'hook', body: 'jab', elbow: 'cross', headbutt: 'jab', slam: 'hook', side: 'kick', spin: 'kick', fly: 'kick', crescent: 'kick', knee: 'kick', hitHead: 'hit', hitBody: 'hit', hitBig: 'knockback', thrown: 'death' };
 const mxn = (n) => `mixamorig${n}`;
 const MX_PAIRS = [['Hips', 'Bip01_Pelvis', 'Spine'], ['Spine', 'Bip01_Spine', 'Spine1'], ['Spine1', 'Bip01_Spine1', 'Spine2'], ['Spine2', 'Bip01_Spine2', 'Neck'], ['Neck', 'Bip01_Neck', 'Head'], ['Head', 'Bip01_Head', null]];
 [['Left', 'L'], ['Right', 'R']].forEach(([m, S]) => MX_PAIRS.push([`${m}Shoulder`, `Bip01_${S}_Clavicle`, `${m}Arm`], [`${m}Arm`, `Bip01_${S}_UpperArm`, `${m}ForeArm`], [`${m}ForeArm`, `Bip01_${S}_Forearm`, `${m}Hand`], [`${m}Hand`, `Bip01_${S}_Hand`, null],
@@ -1049,7 +1054,7 @@ async function loadMixamo() {
     const h0 = hips.position.toArray(); const clips = {};
     got.forEach(([k, o]) => { const c = o.animations.slice().sort((a, b) => b.duration - a.duration)[0]; if (!c) return;
       const tr = c.tracks.find((t) => t.name === `${mxn('Hips')}.position`); // 제자리 동작으로: 골반의 앞뒤 · 좌우 이동을 지운다
-      if (tr) for (let i = 0; i < tr.values.length; i += 3) { tr.values[i] = h0[0]; tr.values[i + 2] = h0[2]; if (!MX_KEEP_Y[k]) tr.values[i + 1] = h0[1]; }
+      if (tr) for (let i = 0; i < tr.values.length; i += 3) { tr.values[i] = h0[0]; tr.values[i + 2] = h0[2]; if (MX_DROP_Y[k]) tr.values[i + 1] = h0[1]; } // 골반 높이는 기본으로 살린다(숙이고 · 넘어질 때 발이 뜨지 않게)
       c.name = k; clips[k] = c; });
     const foot = {}; const mixer = new THREE.AnimationMixer(scene); const W = (n) => { const o = scene.getObjectByName(mxn(n)); return o.getWorldPosition(new THREE.Vector3()); };
     Object.entries(MX_TRIM).forEach(([k, [limb]]) => { const c = clips[k]; if (!c) return; mixer.stopAllAction(); const a = mixer.clipAction(c); a.reset().play(); let best = -1; let bt = 0; // 타격 순간 = 손 · 발 · 머리가 가장 멀리 나간 때
@@ -1606,7 +1611,7 @@ let nextAnim = null; // 다음 공격에 쓸 동작(콤보 · 앉아 공격 · �
 const combo = { seq: '', t: 0, q: [], chain: false, jn: 0, get next() { return this.q.length ? this.q[0].k : null; }, set next(v) { this.q = v ? [{ k: v, left: this.left }] : []; } }; // q = 치는 도중 눌러 둔 키(3개까지 순서대로)
 const queueKey = (k) => { if (combo.q.length < 3) combo.q.push({ k, left: combo.left }); };
 // 공격 중에 누른 키는 기억해 두었다가(선입력) 타격 직후 남은 동작을 끊고 바로 다음 타로 잇는다 → J J 가 잽 · 잽으로 빠르게 나간다
-const GROUND = { range: 2.7, stomp: 1.25, pound: 0.9, lean: { stomp: 0.18, pound: 0.62 }, addDown: 0.7, maxDown: 3.2 }; // 쓰러진 상대에게: 발 키 = 밟기 · 손 키 = 파운딩(몸을 숙여 내려친다)
+const GROUND = { range: 2.7, stomp: 1.25, pound: 0.9, stompSpeed: 1.7, lean: { stomp: 0, pound: 0.62 }, addDown: 0.7, maxDown: 3.2 }; // 쓰러진 상대에게: 발 키 = 밟기 · 손 키 = 파운딩(몸을 숙여 내려친다)
 const groundTarget = (f) => { const fw = fwdOf(cam.yaw); let best = null; let bd = GROUND.range; fighters.forEach((o) => { if (o === f || !(o.down > 0) || o.ko > 0 || ally(f, o)) return; const dx = o.g.position.x - f.g.position.x; const dz = o.g.position.z - f.g.position.z; const d = Math.hypot(dx, dz); if (d < bd && (d < 0.6 || (dx * fw.x + dz * fw.z) / d > 0)) { best = o; bd = d; } }); return best; };
 // 이어 치기 속도 — 콤보 순서를 타고 있으면 맞힌 뒤 곧바로(flowAt), 그 밖의 기본기 연타는 동작이 거의 끝난 뒤(basicAt)에 최소 간격(gap, 초)을 두고 나간다
 const CHAIN = { keep: 2.2, flowAt: 0.1, flowMin: 0.68, basicAt: 0.92, debounce: 110, gap: { j: 0.48, k: 0.58, l: 0.75 } }; // flowMin = 콤보라도 앞 타가 이만큼은 재생된 뒤에 넘어간다(동작이 잘리지 않게) · debounce = 같은 키 중복 입력을 무시하는 시간(ms)
@@ -1641,10 +1646,10 @@ function comboAttack(key, left) {
   if (hit) { type = hit[1]; combo.seq = ''; combo.jn = 0; }
   const low = !gt && act.crouch && !hit && useSta(STA.special, '앉아 공격'); if (low) { type = key === 'l' ? 'kick' : key === 'j' ? 'jab' : 'hook'; act.crouch = false; } // 앉아서 공격: J = 바디 샷 · K = 어퍼컷 · 발 = 하단 쓸기
   const fly = !gt && key === 'l' && !hit && !low && f.gait === 'sprint' && f.vy === 0 && useSta(STA.fly, '날아차기'); // 달리다 발 = 날아차기
-  nextAnim = gt ? (key === 'l' ? footAnim('knee', combo.left) : key === 'j' ? 'body' : 'mxHook') : hit ? hit[4] : low ? (key === 'l' ? null : key === 'j' ? 'body' : 'upper') : fly ? 'fly' : null;
+  nextAnim = gt ? (key === 'l' ? (f.actions.stomp ? (combo.left && f.actions.stompM ? 'stompM' : 'stomp') : footAnim('knee', combo.left)) : f.actions.pound ? 'pound' : key === 'j' ? 'body' : 'mxHook') : hit ? hit[4] : low ? (key === 'l' ? null : key === 'j' ? 'body' : 'upper') : fly ? 'fly' : null;
   startAttack(f, type); nextAnim = null; combo.follow = false;
   if (!f.atk) return;
-  if (gt) { const st = key === 'l'; f.atk.ground = st ? 'stomp' : 'pound'; f.atk.kind = f.atk.ground; f.atk.mul = st ? GROUND.stomp : GROUND.pound; f.atk.cname = st ? '밟기' : '파운딩'; const dx = gt.g.position.x - f.g.position.x; const dz = gt.g.position.z - f.g.position.z; f.atk.tgt = gt; f.atk.face = Math.atan2(dx, dz); const d = Math.hypot(dx, dz); if (d > 1.0) f.kb = { dir: v3(dx / d, 0, dz / d), t: 0.16, v: Math.min(d - 0.9, 1.8) / 0.16 }; } // 누운 상대 옆까지 다가선다
+  if (gt) { const st = key === 'l'; f.atk.ground = st ? 'stomp' : 'pound'; f.atk.kind = f.atk.ground; f.atk.mul = st ? GROUND.stomp : GROUND.pound; f.atk.cname = st ? '밟기' : '파운딩'; const dx = gt.g.position.x - f.g.position.x; const dz = gt.g.position.z - f.g.position.z; f.atk.tgt = gt; f.atk.face = Math.atan2(dx, dz); if (st && f.actions[f.atk.anim] && /^stomp/.test(f.atk.anim)) { f.actions[f.atk.anim].timeScale = GROUND.stompSpeed; f.atkCool = f.actions[f.atk.anim].getClip().duration / GROUND.stompSpeed; } const d = Math.hypot(dx, dz); if (d > 1.0) f.kb = { dir: v3(dx / d, 0, dz / d), t: 0.16, v: Math.min(d - 0.9, 1.8) / 0.16 }; } // 누운 상대 옆까지 다가선다
   else if (hit) { f.atk.mul = hit[2]; f.atk.cname = hit[1] === 'kick' && key === 'l' ? `${hit[3]} · ${combo.left ? '왼발' : '오른발'}` : hit[3]; f.atk.combo = true; }
   else if (low) { f.atk.mul = key === 'l' ? 1.25 : key === 'j' ? 1.15 : 1.3; f.atk.cname = key === 'l' ? '하단 쓸기' : key === 'j' ? '바디 샷' : '어퍼컷'; if (key === 'l') f.atk.kind = 'sweep'; }
   else if (fly) { f.atk.mul = 1.6; f.atk.cname = '날아차기'; f.kb = { dir: fwdOf(f.heading), t: 0.3, v: 8.5 }; }
@@ -2112,21 +2117,27 @@ addEventListener('wheel', (e) => { cam.dist = THREE.MathUtils.clamp(cam.dist + e
 // ═════════ 행동 ═════════
 // 한 번만 도는 동작 중에는 다른 행동을 시작하지 않는다
 // 🤼 잡기 · 조르기 — 잡히면 sec 초 동안 붙잡힌다. 잡힌 쪽이 공격 키를 need 번 연타하면 빠져나온다. 못 빠져나오면 조르기 피해 + 마무리 메치기(피해 ×finish)
-const GRAB = { sec: 2.6, tick: 0.5, tickDmg: 3, need: 9, npcRate: 2.4, npcChance: 0.14, finish: 1.15, gap: 0.6, cd: 3.5 };
+const GRAB = { chokeAt: 7.7, throwAt: 2.0, throwSpeed: 1.3, throwHit: 1.25, throwEnd: 1.9, sec: 2.6, tick: 0.5, tickDmg: 3, need: 9, npcRate: 2.4, npcChance: 0.14, finish: 1.15, gap: 0.6, cd: 3.5 };
 let hold = null; let holdCd = 0;
 const holdEl = (() => { const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:50%;bottom:26%;transform:translateX(-50%);padding:10px 18px;border-radius:12px;background:rgba(20,22,30,.86);color:#fff;font:700 16px/1.4 system-ui,sans-serif;text-align:center;display:none;z-index:40;pointer-events:none;border:2px solid #ffb84d'; document.body.appendChild(el); return el; })();
 function startHold(a, v, base) { if (hold || holdCd > 0 || v.ko > 0 || v.down > 0) return false;
   hold = { a, v, t: 0, tickT: 0, esc: 0, base, pos: a.g.position.clone() }; a.held = v.held = true; a.atk = null; v.atk = null; a.kb = null; v.kb = null;
   if (v.isPlayer) { act.guard = false; act.crouch = false; }
-  playAnim(a, a.actions.gStance ? 'gStance' : 'guard', { fade: 0.1 }); playAnim(v, v.actions.stunned ? 'stunned' : 'hit', { fade: 0.1 });
+  { const x = playAnim(a, 'strangle', { fade: 0.15, force: true }); if (x && a.actions.strangle === x) x.time = GRAB.chokeAt; const y = playAnim(v, 'strangled', { fade: 0.15, force: true }); if (y && v.actions.strangled === y) y.time = GRAB.chokeAt; } // Mixamo 「Strangling · Being Strangled」의 조르는 구간부터
   powText(v.g.position.clone().setY(2.3), '잡혔다!', '#ffb84d'); sfx('thud'); log(v.isPlayer ? '🤼 잡혔다! J · K 를 연타해 빠져나오세요' : '🤼 잡았다 — 상대가 버둥거린다'); return true; }
 function endHold(why) { const h = hold; if (!h) return; hold = null; holdCd = GRAB.cd; h.a.held = h.v.held = false; holdEl.style.display = 'none';
   const fw = fwdOf(h.a.heading);
   if (why === 'escape') { powText(h.v.g.position.clone().setY(2.3), '탈출!', '#7fd0ff'); sfx('whoosh'); h.a.hitT = 0.8; h.a.atkCool = 1.2; h.a.kb = { dir: fw.clone().multiplyScalar(-1), t: 0.2, v: 3 }; playAnim(h.a, 'knockback', { once: true, fade: 0.08, force: true }); if (h.v.isPlayer) h.v.iframe = 0.5; else h.v.hitT = 0.3; log('🤼 잡기에서 빠져나왔다'); }
+  else if (why === 'finish' && h.a.actions.sThrow && h.v.actions.throwVictim && !h.thrown) { hold = h; holdCd = 0; h.a.held = h.v.held = true; h.phase = 'throw'; h.t = 0; h.thrown = true; // 어깨 메치기(Mixamo 짝 동작): 던져서 바닥에 닿는 순간 피해
+    const x = playAnim(h.a, 'sThrow', { once: true, fade: 0.15, force: true, speed: GRAB.throwSpeed }); x.time = GRAB.throwAt; const y = playAnim(h.v, 'throwVictim', { once: true, fade: 0.15, force: true, speed: GRAB.throwSpeed }); y.time = GRAB.throwAt; }
   else if (why === 'finish') { playAnim(h.a, h.a.actions.slam ? 'slam' : h.a.actions.throw ? 'throw' : 'hook', { once: true, fade: 0.08, force: true, speed: 1.5 }); h.a.hitT = h.a.isPlayer ? 0 : 0.6; hitTier = h.a.isPlayer ? hitTier : 0; damage(h.v, Math.round(h.base * GRAB.finish), fw, h.a, 'throw'); powText(h.v.g.position.clone().setY(2.5), '메치기!', '#ff9d2e'); } }
 function updateHold(dt) { holdCd = Math.max(0, holdCd - dt); const h = hold; if (!h) return;
   if (h.a.ko > 0 || h.v.ko > 0 || h.a.down > 0 || (h.a.hitT > 0.25 && !h.a.isPlayer)) { endHold('drop'); return; }
   h.t += dt; h.tickT += dt; const fw = fwdOf(h.a.heading);
+  if (h.phase === 'throw') { h.a.g.position.x = h.pos.x; h.a.g.position.z = h.pos.z; if (!h.hit) { h.v.g.position.x = h.pos.x + fw.x * GRAB.gap; h.v.g.position.z = h.pos.z + fw.z * GRAB.gap; if (!h.v.isPlayer) h.v.hitT = Math.max(h.v.hitT || 0, 0.1); }
+    if (!h.hit && h.t >= GRAB.throwHit) { h.hit = true; h.v.held = false; holdEl.style.display = 'none'; damage(h.v, Math.round(h.base * GRAB.finish), fw, h.a, 'throw'); powText(h.v.g.position.clone().setY(1.6), '메치기!', '#ff9d2e'); }
+    if (h.t >= GRAB.throwEnd) { h.a.held = false; h.v.held = false; hold = null; holdCd = GRAB.cd; }
+    return; }
   h.a.g.position.x = h.pos.x; h.a.g.position.z = h.pos.z; h.v.g.position.set(h.pos.x + fw.x * GRAB.gap, h.v.g.position.y, h.pos.z + fw.z * GRAB.gap); h.v.heading = h.a.heading + Math.PI; h.v.speed = 0; h.a.speed = 0; // 둘을 붙여 둔다
   if (!h.a.isPlayer) h.a.hitT = Math.max(h.a.hitT || 0, 0.1); if (!h.v.isPlayer) h.v.hitT = Math.max(h.v.hitT || 0, 0.1);
   if (!h.v.isPlayer) h.esc += dt * GRAB.npcRate * (0.5 + h.v.hp / h.v.maxHp) * (0.6 + Math.random() * 0.8); // 상대는 체력이 많을수록 세게 버둥거린다
@@ -2261,6 +2272,8 @@ function startAttack(f, type) {
 }
 // 센 공격 반응 — 넉백: 뒤로 밀림 · 다운: 뒤로 나자빠졌다가 일어남(쓰러짐 K.O. 와 다르다 · 체력은 그대로)
 const HEAVY = { kinds: ['hook', 'slam', 'tackle', 'kick', 'throw', 'prop', 'slide', 'sweep', 'round', 'spin', 'fly', 'side', 'upper', 'knee'], push: { round: 3.0, spin: 3.4, fly: 3.8, side: 2.4, upper: 1.0, knee: 1.0, slide: 1.2, sweep: 0.8, hook: 1.1, slam: 1.6, tackle: 1.4, kick: 1.8, throw: 0.5, prop: 1.5 }, kickDownAt: 18, downAt: 26, downSec: 2.6, pushSec: 0.28 };
+const pick1 = (...a) => a[Math.floor(Math.random() * a.length)];
+const hitAnim = (kind, amount) => (kind === 'kick' || kind === 'sweep' ? pick1('hitSide', 'hitRib') : ['body', 'knee', 'side', 'pound', 'stomp'].includes(kind) ? (amount >= 14 ? pick1('hitKidney', 'reactGut') : pick1('hitBody', 'hitRib', 'hitSide')) : kind === 'hook' || kind === 'elbow' ? pick1('hitSideHead', 'hitHeadBig') : amount < 9 ? 'hitLight' : amount >= 15 ? pick1('hitHeadBig', 'reactFront') : pick1('hitHead', 'hitHead2')); // 맞은 곳 · 세기에 맞는 Mixamo 맞는 동작
 function damage(target, amount, dir, attacker, kind = '') {
   if (target.ko > 0) return;
   const crit = critHit; critHit = false;
@@ -2329,13 +2342,13 @@ function damage(target, amount, dir, attacker, kind = '') {
       target.down = HEAVY.downSec; target.hitT = HEAVY.downSec;
       if (target.isPlayer) { act.guard = false; act.crouch = false; act.cover.on = false; aim.on = false; aim.toggle = false; }
       if (launch) { target.kb.t = 0.5; target.kb.v = (HEAVY.push[kind] || CRIT.push) / 0.5; if (!target.isPlayer) target.air = { t: 0, dur: 0.5, h: 0.75 }; powText(target.g.position.clone().setY(2.3), '날아감!', '#ff7a3d'); }
-      playAnim(target, launch ? 'thrown' : 'death', { once: true, fade: 0.08, force: true, speed: launch ? 1.3 : 1.5 });
+      playAnim(target, launch ? 'thrown' : kind === 'throw' && target.cur === 'throwVictim' ? 'death' : kind === 'sweep' || kind === 'slide' ? 'sweepFall' : crit ? 'knockDown' : 'death', { once: true, fade: kind === 'throw' ? 0.3 : 0.08, force: true, speed: launch ? 1.3 : 1.5 });
     } else {
-      playAnim(target, kind === 'upper' || kind === 'knee' ? 'hitBig' : 'knockback', { once: true, fade: 0.06, force: true });
+      playAnim(target, kind === 'upper' || kind === 'knee' ? 'hitBig' : kind === 'hook' ? 'hitHeadBig' : kind === 'kick' ? 'hitSide' : 'knockback', { once: true, fade: 0.06, force: true });
       target.hitT = 0.6;
     }
   } else if (!target.atk && !guarded) {
-    playAnim(target, ['body', 'knee', 'kick', 'sweep', 'side'].includes(kind) ? (rand() < 0.5 ? 'hitBody' : 'hitRib') : amount < 9 ? 'hitLight' : rand() < 0.5 ? 'hitHead' : 'hitHead2', { once: true, fade: 0.08, force: true, speed: 1.4 }); // 약하게 · 얼굴 · 옆구리 맞는 동작을 섞는다 // 몸통 · 얼굴 맞는 동작을 나눈다
+    playAnim(target, hitAnim(kind, amount), { once: true, fade: 0.08, force: true, speed: 1.4 }); // 약하게 · 얼굴 · 옆구리 맞는 동작을 섞는다 // 몸통 · 얼굴 맞는 동작을 나눈다
     target.hitT = 0.35;
   }
   fighterLabel(target);
@@ -2484,7 +2497,7 @@ function updateBugs(dt) {
 }
 // 🌀 피하기(Q · E 위빙 / X 백스텝) · 🛡 패링(맞기 직전 G) · ⚡ 카운터(패링 직후 공격)
 const DODGE = { dur: 0.5, side: 1.0, back: 1.3, iframe: 0.3, cd: 0.6 };
-const WEAVE = { dist: 0.3, bend: 0.8, roll: 0.65, sx: 1, sz: 1 }; // 복싱 Q · E = 위빙: 옆으로 크게 빠지지 않고 허리를 숙여 머리를 U 자로 흘린다(bend 앞으로 숙임 · roll 옆으로 기울임, 라디안)
+const WEAVE = { dur: 0.62, speed: 1.6, iframe: 0.5, dist: 0.35, bend: 0.8, roll: 0.65, sx: 1, sz: 1 }; // 복싱 Q · E = 위빙: 옆으로 크게 빠지지 않고 허리를 숙여 머리를 U 자로 흘린다(bend 앞으로 숙임 · roll 옆으로 기울임, 라디안)
 const _wv = { ax: new THREE.Vector3(), q: new THREE.Quaternion(), p: new THREE.Quaternion() };
 function weaveLean(f) { const d = f.dodge; if (!d || !d.weave || !f.model) return;
   if (!f.spB) f.spB = ['Bip01_Spine', 'Bip01_Spine1', 'Bip01_Spine2'].map((n) => f.model.getObjectByName(n)).filter(Boolean); if (!f.spB.length) return;
@@ -2498,9 +2511,9 @@ function startDodge(side) { // -1 왼쪽 · 1 오른쪽 · 0 뒤
   if (!useSta(STA.dodge, '피하기')) return;
   const dir = side === 0 ? fwdOf(f.heading).multiplyScalar(-1) : rightOf(f.heading).multiplyScalar(side);
   act.crouch = false; act.cover.on = false;
-  const weave = side !== 0 && styleId() === 'boxing' && !!f.actions.gStance; // 복싱: 싸움 자세 그대로 허리만 숙여 흘린다
-  const an = side < 0 ? 'weaveL' : side > 0 ? 'weaveR' : 'backstep'; if (weave) playAnim(f, 'gStance', { fade: 0.08 }); else if (f.actions[an]) playAnim(f, an, { once: true, fade: 0.05, force: true, speed: f.actions[an].getClip().duration / DODGE.dur });
-  f.dodge = { t: 0, dir, side, weave, dist: weave ? WEAVE.dist : side === 0 ? DODGE.back : DODGE.side }; f.iframe = DODGE.iframe + eff('dodge'); dodgeCd = DODGE.cd; sfx('whoosh');
+  const box = side !== 0 && styleId() === 'boxing' && !!f.actions.duck && !!f.actions.duckM; const weave = false; // 복싱: 무릎을 굽혀 머리를 아래로 흘리는 위빙 동작(Mixamo)
+  const an = box ? (side < 0 ? 'duckM' : 'duck') : side < 0 ? 'weaveL' : side > 0 ? 'weaveR' : 'backstep'; const ddur = box ? WEAVE.dur : DODGE.dur; if (box) playAnim(f, an, { once: true, fade: 0.1, force: true, speed: WEAVE.speed }); // 「Ducking」: 두 손을 얼굴에 올린 채 무릎을 굽혀 숙인다 — 끝나면 선 자세로 섞여 올라온다 else if (f.actions[an]) playAnim(f, an, { once: true, fade: 0.05, force: true, speed: f.actions[an].getClip().duration / DODGE.dur });
+  f.dodge = { t: 0, dir, side, weave, dur: ddur, dist: box ? WEAVE.dist : side === 0 ? DODGE.back : DODGE.side }; f.iframe = (box ? WEAVE.iframe : DODGE.iframe) + eff('dodge'); dodgeCd = DODGE.cd; sfx('whoosh');
 }
 const ctrEl = document.createElement('div'); ctrEl.style.cssText = 'position:fixed;left:50%;bottom:150px;transform:translateX(-50%);display:none;z-index:6;pointer-events:none;text-align:center;font-weight:900;font-size:22px;color:#ffe45c;text-shadow:0 2px 8px #000';
 ctrEl.innerHTML = '⚡ 카운터! 지금 공격<div style="width:220px;height:8px;border-radius:4px;background:rgba(0,0,0,.55);margin-top:5px;overflow:hidden"><div id="ctr-bar" style="height:100%;background:#ffe45c"></div></div>'; document.body.appendChild(ctrEl);
@@ -2510,7 +2523,7 @@ function updateDodge(dt) {
   const f = player; if (!f) return;
   f.iframe = Math.max(0, (f.iframe || 0) - dt);
   const d = f.dodge; if (!d) return;
-  d.t += dt; const k = Math.min(1, d.t / DODGE.dur); const sp = (d.dist / DODGE.dur) * (k < 0.7 ? 1.3 : 0.3); // 처음에 빠르게 빠지고 끝에서 멈춘다
+  const dd = d.dur || DODGE.dur; d.t += dt; const k = Math.min(1, d.t / dd); const sp = (d.dist / dd) * (k < 0.7 ? 1.3 : 0.3); // 처음에 빠르게 빠지고 끝에서 멈춘다
   tryMove(f.g, f.g.position.x + d.dir.x * sp * dt, f.g.position.z + d.dir.z * sp * dt, 0.28);
   if (k >= 1 || f.ko > 0) f.dodge = null; // 몸 전체를 기울이던 방식은 뺐다 — 허리만 숙이는 동작(weaveL · weaveR · backstep)을 쓴다
 }
@@ -3385,7 +3398,7 @@ function updateFighter(f, dt) {
   if (f.air) { f.air.t += dt; const k = f.air.t / f.air.dur; f.g.position.y = k >= 1 ? 0 : Math.sin(k * Math.PI) * f.air.h; if (k >= 1) f.air = null; } // 날아가는 동안 살짝 뜬다
   if (f.down > 0 && f.ko <= 0) {
     f.down -= dt;
-    if (f.down < 1.3 && f.cur === 'death') playAnim(f, 'getUp', { once: true, fade: 0.2, force: true, speed: 1.2 });
+    if (f.down < 1.3 && ['death', 'sweepFall', 'knockDown', 'thrown'].includes(f.cur) && f.cur !== 'getUp') playAnim(f, 'getUp', { once: true, fade: 0.2, force: true, speed: 1.2 });
     if (f.down <= 0) f.down = 0;
   }
   if (f.ko > 0) {
