@@ -49,7 +49,7 @@ const word = (v, re, max) => (typeof v === 'string' && v.length <= max && re.tes
 function clean(b) {
   const id = word(b.id, /^[a-z0-9]{6,16}$/, 16);
   const file = word(b.file, /^[A-Za-z0-9_]+$/, 40);
-  const anim = word(b.anim, /^[A-Za-z]+$/, 24) || 'idle';
+  const anim = word(b.anim, /^[A-Za-z0-9_]+$/, 48) || 'idle';
   if (!id || !file) return null;
   const nick = typeof b.nick === 'string' ? b.nick.replace(/[\u0000-\u001f]/g, '').slice(0, 48) || '손님' : '손님'; // 「부서 · 닉네임」(12 + 3 + 12)
   return {
@@ -57,7 +57,7 @@ function clean(b) {
     x: num(b.x, -50, 50), y: num(b.y, -5, 10), z: num(b.z, -50, 50), h: num(b.h, -100, 100),
     ts: num(b.ts, -3, 3), once: !!b.once, aseq: Math.floor(num(b.aseq, 0, 1e9)), hp: num(b.hp, 0, 200), ko: !!b.ko,
     wpn: word(b.wpn, /^[a-z]+$/, 10) || 'fist', armor: num(b.armor, 0, 100),
-    team: word(b.team, /^(red|blue)$/, 4) || '', // 팀전: 레드 / 블루 · 개인전은 빈 값
+    team: word(b.team, /^(red|blue|duel|cheer)$/, 5) || '', // 팀전: 레드 / 블루 · 개인전은 빈 값
     org: word(b.org, /^[a-z]+$/, 10) || 'none', // 소속(피 색)
     coins: Math.floor(num(b.coins, 0, 9999999)), // 가진 코인(이름표 표시)
     sp: num(b.sp, 0, 1), gd: num(b.gd, 0, 1), // 기력 · 가드량 비율(이름표 막대)
@@ -193,7 +193,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (url.pathname === '/mp/info' && req.method === 'GET') {
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' }).end(JSON.stringify({ urls: lanUrls(), teams: [...players.values()].reduce((n, pl) => { if (n[pl.team] !== undefined) n[pl.team] += 1; return n; }, { red: 0, blue: 0 }) }));
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' }).end(JSON.stringify({ urls: lanUrls(), teams: [...players.values()].reduce((n, pl) => { if (n[pl.team] !== undefined) n[pl.team] += 1; return n; }, { red: 0, blue: 0, duel: 0, cheer: 0 }) }));
     return;
   }
   if (url.pathname === '/mp/events' && req.method === 'GET') {
