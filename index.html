@@ -1094,7 +1094,7 @@ const MX_BASE = { gHit: 'Center_Block', gHitBody: 'Body_Block', gHitL: 'Left_Blo
   hitLight: 'Light_Hit_To_Head', hitHead2: 'Medium_Hit_To_Head', hitRib: 'Rib_Hit', stunned: 'Dizzy_Idle', limpWalk: 'Injured_Walk',
   strangled: 'Being_Strangled', throwVictim: 'Shoulder_Throw_Victim', hitUpper: 'Receiving_An_Uppercut', hitFace: 'Receive_Punch_To_The_Face', hitGroin: 'Kick_To_The_Groin', hitLegs: 'Hit_To_The_Legs',
   hitHeadBig: 'Big_Hit_To_Head', hitSideHead: 'Hit_On_Side_Of_Head', hitKidney: 'Big_Kidney_Hit', hitSide: 'Hit_On_Side_Of_Body', reactFront: 'Standing_React_Large_From_Front', reactGut: 'Standing_React_Large_Gut', shove: 'Shove_Reaction', sweepFall: 'Sweep_Fall', knockDown: 'Knocked_Down' }; // 모든 캐릭터 · gStance = 가드할 때 몸 자세
-const MX_PLAYER = { prone: 'Prone_Idle', proneMove: 'Prone_Forward', mxJab: 'Lead_Jab', mxCross: 'Cross_Punch', fly: 'Flying_Kick', kickM: 'Mma_Kick_Mirror', sdL: 'Long_Left_Side_Step', sdR: 'Long_Right_Side_Step', wvL: 'Dodging', wvLM: 'Dodging_Mirror', wvB: 'Dodging_Back', stomp: 'Stomping', stompM: 'Stomping_Mirror', strangle: 'Strangling', sThrow: 'Shoulder_Throw_Aggressor', pound: 'Zombie_Attack' /* 시작할 때는 기본 동작만 받는다 — 나머지는 상점에서 살 때 받는다 */ }; // *M = 좌우를 뒤집은 판(반대 다리) // 내 캐릭터만(스타일별 기술)
+const MX_PLAYER = { prone: 'Prone_Idle', proneMove: 'Prone_Forward', mxJab: 'Lead_Jab', mxCross: 'Cross_Punch', fly: 'Flying_Kick', kickM: 'Mma_Kick_Mirror', ddL: 'Standing_Dodge_Right_Mirror', sdL: 'Long_Left_Side_Step', sdR: 'Long_Right_Side_Step', wvL: 'Dodging', wvLM: 'Dodging_Mirror', wvB: 'Dodging_Back', stomp: 'Stomping', stompM: 'Stomping_Mirror', strangle: 'Strangling', sThrow: 'Shoulder_Throw_Aggressor', pound: 'Zombie_Attack' /* 시작할 때는 기본 동작만 받는다 — 나머지는 상점에서 살 때 받는다 */ }; // *M = 좌우를 뒤집은 판(반대 다리) // 내 캐릭터만(스타일별 기술)
 const MX_FILES = { ...MX_BASE, ...MX_PLAYER };
 // 공격 동작은 「타격 순간」을 찾아 그 앞뒤만 잘라 쓴다: [재는 부위, 길이(초), 타격 순간이 놓일 자리(0~1)] — 준비 동작이 짧아져 연속 공격이 끊기지 않는다
 const MX_TRIM = { kick: ['foot', 0.72, 0.45], kickL: ['foot', 0.76, 0.45], side: ['foot', 0.72, 0.45], spin: ['foot', 0.85, 0.45], fly: ['foot', 0.8, 0.45], crescent: ['foot', 0.8, 0.45], knee: ['foot', 0.62, 0.45], kickM: ['foot', 0.72, 0.45], roundM: ['foot', 0.76, 0.45], sideM: ['foot', 0.72, 0.45], kneeM: ['foot', 0.62, 0.45],
@@ -2597,7 +2597,7 @@ function startAttack(f, type) {
 }
 // 센 공격 반응 — 넉백: 뒤로 밀림 · 다운: 뒤로 나자빠졌다가 일어남(쓰러짐 K.O. 와 다르다 · 체력은 그대로)
 const HEAVY = { kinds: ['hook', 'slam', 'tackle', 'kick', 'throw', 'prop', 'slide', 'sweep', 'round', 'spin', 'fly', 'side', 'upper', 'knee'], push: { round: 3.0, spin: 3.4, fly: 3.8, side: 2.4, upper: 1.0, knee: 1.0, slide: 1.2, sweep: 0.8, hook: 1.1, slam: 1.6, tackle: 1.4, kick: 1.8, throw: 0.5, prop: 1.5 }, kickDownAt: 18, downAt: 26, downSec: 2.6, pushSec: 0.28 };
-const ROOT_ON = new Set(['mxJab', 'mxCross', 'mxHook', 'upper', 'bxHook', 'bxRHook', 'bxOneTwo', 'bxBody', 'bxCombo', 'bxCombo2', 'bxQuad', 'wvL', 'wvLM', 'weaveL', 'weaveR', 'sdL', 'sdR']); // 이동(스텝)을 살릴 동작 이름
+const ROOT_ON = new Set(['mxJab', 'mxCross', 'mxHook', 'upper', 'bxHook', 'bxRHook', 'bxOneTwo', 'bxBody', 'bxCombo', 'bxCombo2', 'bxQuad', 'wvL', 'wvLM', 'weaveL', 'weaveR', 'sdL', 'sdR', 'ddL']); // 이동(스텝)을 살릴 동작 이름
 const rootAt = (r, t) => { const T = r.t; if (t <= T[0]) return [r.x[0], r.z[0]]; const n = T.length - 1; if (t >= T[n]) return [r.x[n], r.z[n]]; let i = Math.min(n - 1, Math.floor((t / T[n]) * n)); while (i > 0 && T[i] > t) i -= 1; while (i < n - 1 && T[i + 1] < t) i += 1; const k = (t - T[i]) / (T[i + 1] - T[i] || 1); return [r.x[i] + (r.x[i + 1] - r.x[i]) * k, r.z[i] + (r.z[i + 1] - r.z[i]) * k]; };
 function rootMotion(f) { const nm = f.once; const a = nm && (ROOT_ON.has(nm) || (f.isPlayer && f.atk && f.atk.anim === nm)) ? f.actions[nm] : null; const ud = a && a.getClip().userData; if (!ud || !ud.root || !a.isRunning()) { f.rm = null; return; }
   const [x, z] = rootAt(ud.root, a.time + (ud.off || 0)); if (!f.rm || f.rm.a !== a || a.time < f.rm.t) f.rm = { a, x, z, t: a.time }; // 새 동작이면 기준을 다시 잡는다
@@ -2807,7 +2807,7 @@ function tickFade() { if (!player || (fadeTick++ % 3)) return; const to = _fdA.c
   faded.forEach((m0, o) => { if (hit.has(o)) return; o.material.dispose(); o.material = m0; faded.delete(o); }); }
 /* 📰 업데이트 내역 */
 const NEWS = [
-  ['12/14 · 최신', ['맞받아치기 카운터: 상대가 치려는 순간에 먼저 맞히면 피해 ×1.5(나도 치려다 맞으면 ×1.5)', '다듬기: 피한 뒤 방향키를 누르고 있어도 몸이 돌지 않음 · 옛 키로 적혀 있던 안내 문구 수정', '키 변경: Shift = 달리기 · X = 막기(X + ← / → 피하기)', '파운딩 동작 교체(두 팔을 들어 양손으로 내려찍기) · 옆 피하기를 복싱 스텝으로(왼쪽 · 오른쪽 서로 다른 동작)', '물건마다 무게가 달라 던지는 거리가 다름(모니터 5kg ~ 소파 40kg) · NPC 도 가벼운 물건을 집어 던짐', '동작 상점에 「전체 · 안 산 것 · 산 것」 보기 · 커맨드 넣는 법 설명을 표로 정리', '진단명이 맞은 공격에 따라 달라짐(코뼈 골절 · 턱뼈 골절 · 늑골 골절 등) · 맞은 부위에서 피가 튀고 흘러내림', '커맨드: ← → 를 잠깐 누를 때와 공격 중에는 화면이 돌지 않음 · 방향키를 눌렀다 떼고 바로 공격 키를 눌러도(번갈아) 커맨드 인정', '캐릭터 만들기: 고른 아이템이 미리보기에 바로 입혀짐 · 상의 색과 하의 색을 따로 고르기(13색)', '자동 조준 수정: 화면을 돌려도 가까운 상대 쪽으로 침', 'Tab 을 누르는 동안 순위표(쓰러뜨림 · 쓰러짐) 표시', '화면 아래에 지금 노리는 상대(자동 / 한 명 고정)와 바꾸는 키(D)를 항상 표시', '옆 피하기를 크게 빠지는 동작으로 교체(약 1.8m 옆으로 발을 디뎌 빠짐)', '피하는 동안 방향키로 미끄러지던 문제 수정 · 피하기 성공 때 슬로모션과 「피했다!」', '커맨드 인식 개선: 치는 도중 넣은 방향 커맨드가 그대로 나감 · 타격 직후 바로 이어짐 · 방향키를 조금 늦게 눌러도 인정', '이동 = 화살표 · Shift 막기(Shift + ← / → 피하기) · Ctrl 엎드리기 · X 달리기', '공격 키를 연타해도 마지막 입력 하나만 기억', '맞은 자리에 붉은 멍 · 핏자국 · 바닥 핏방울 · 쓰러지면 「전치 N주입니다」 진단', '카메라를 가리는 벽 · 물건 반투명', '1:1 대결 링 + 관중 · 훈련장(K) + 샌드백 · 이 업데이트 내역 창(J)']],
+  ['12/14 · 최신', ['피벗 피하기: 가까이에 상대가 있으면 옆으로 빠지면서 상대를 축으로 돌아 옆구리 쪽으로 들어감', '옆 피하기를 다시 크게 빠지는 동작으로(약 1.6m) · 왼쪽은 오른쪽을 좌우로 뒤집은 대칭 동작', '맞받아치기 카운터: 상대가 치려는 순간에 먼저 맞히면 피해 ×1.5(나도 치려다 맞으면 ×1.5)', '다듬기: 피한 뒤 방향키를 누르고 있어도 몸이 돌지 않음 · 옛 키로 적혀 있던 안내 문구 수정', '키 변경: Shift = 달리기 · X = 막기(X + ← / → 피하기)', '파운딩 동작 교체(두 팔을 들어 양손으로 내려찍기) · 옆 피하기를 복싱 스텝으로(왼쪽 · 오른쪽 서로 다른 동작)', '물건마다 무게가 달라 던지는 거리가 다름(모니터 5kg ~ 소파 40kg) · NPC 도 가벼운 물건을 집어 던짐', '동작 상점에 「전체 · 안 산 것 · 산 것」 보기 · 커맨드 넣는 법 설명을 표로 정리', '진단명이 맞은 공격에 따라 달라짐(코뼈 골절 · 턱뼈 골절 · 늑골 골절 등) · 맞은 부위에서 피가 튀고 흘러내림', '커맨드: ← → 를 잠깐 누를 때와 공격 중에는 화면이 돌지 않음 · 방향키를 눌렀다 떼고 바로 공격 키를 눌러도(번갈아) 커맨드 인정', '캐릭터 만들기: 고른 아이템이 미리보기에 바로 입혀짐 · 상의 색과 하의 색을 따로 고르기(13색)', '자동 조준 수정: 화면을 돌려도 가까운 상대 쪽으로 침', 'Tab 을 누르는 동안 순위표(쓰러뜨림 · 쓰러짐) 표시', '화면 아래에 지금 노리는 상대(자동 / 한 명 고정)와 바꾸는 키(D)를 항상 표시', '옆 피하기를 크게 빠지는 동작으로 교체(약 1.8m 옆으로 발을 디뎌 빠짐)', '피하는 동안 방향키로 미끄러지던 문제 수정 · 피하기 성공 때 슬로모션과 「피했다!」', '커맨드 인식 개선: 치는 도중 넣은 방향 커맨드가 그대로 나감 · 타격 직후 바로 이어짐 · 방향키를 조금 늦게 눌러도 인정', '이동 = 화살표 · Shift 막기(Shift + ← / → 피하기) · Ctrl 엎드리기 · X 달리기', '공격 키를 연타해도 마지막 입력 하나만 기억', '맞은 자리에 붉은 멍 · 핏자국 · 바닥 핏방울 · 쓰러지면 「전치 N주입니다」 진단', '카메라를 가리는 벽 · 물건 반투명', '1:1 대결 링 + 관중 · 훈련장(K) + 샌드백 · 이 업데이트 내역 창(J)']],
   ['12/14', ['훅 · 어퍼컷 등에서 캐릭터가 사라지던 문제 수정', 'NPC 도 막기 사용 · 막으며 받는 동작 4종(가운데 · 몸통 · 좌 · 우)', '탈 8종 · 1:1 대결 모드(선수 2명 + 응원) · 응원 액션 4종', '방향 커맨드 17종 · 머리 위 커맨드 표시 · 타깃 전환(D) · 변신 5종 · 벽 너머 타격 차단', '동작별 강화(피해 · 속도 · 밀어내기 · 사거리 5단계) · 동작 상점 68개와 미리보기', '시작 로딩 줄임 · 그림자 최적화 · Poly Haven 가림막 · 모니터', '복싱 전용 · Mixamo 동작 원본 그대로 · 위빙 · 밟기 · 조르기 · 메치기 · 크리티컬']],
   ['12/11', ['맞는 동작 다양화 · 다리 부상 때 절뚝임 · 부위별 부상(전치 n주)', '가드 자세와 가드 게이지(HP · SP · GD 세 줄)', '옷장: 악세서리 13종 · 다른 접속자에게도 보임', '격투 스타일 · 스킬 트리 · 기력 · 상태 이상 · 날아차기', '팀전(레드 대 블루 · 봇 투입) · 방 나누기 · 피하기 / 패링 / 카운터', '오피스 난투 첫 공개 — 화면 · 같이 하기 서버']],
 ];
@@ -2887,7 +2887,7 @@ function updateBugs(dt) {
 }
 // 🌀 피하기(Q · E 위빙 / X 백스텝) · 🛡 패링(맞기 직전 G) · ⚡ 카운터(패링 직후 공격)
 const DODGE = { dur: 0.5, side: 1.0, back: 1.3, iframe: 0.3, cd: 0.6 };
-const WEAVE = { left: 'sdL', right: 'sdR', dur: 0.9, speed: 1.0, /* 복싱 가드를 올린 채 옆으로 딛는 스텝 — 왼쪽 · 오른쪽이 따로 찍힌 서로 다른 동작 */ /* 옆으로 크게 빠지는 동작(Standing Dodge · 약 1.8m) — 이동은 동작에 들어 있는 발 디딤 그대로 */ iframe: 0.7, dist: 0, bend: 0.8, roll: 0.65, sx: 1, sz: 1 }; // 복싱 Q · E = 위빙: 옆으로 크게 빠지지 않고 허리를 숙여 머리를 U 자로 흘린다(bend 앞으로 숙임 · roll 옆으로 기울임, 라디안)
+const WEAVE = { left: 'ddL', right: 'weaveR', dur: 0.9, speed: 1.2, /* 크게 빠지는 동작(약 1.6m) — 왼쪽은 오른쪽 동작을 좌우로 뒤집은 것(거울) */ /* 복싱 가드를 올린 채 옆으로 딛는 스텝 — 왼쪽 · 오른쪽이 따로 찍힌 서로 다른 동작 */ /* 옆으로 크게 빠지는 동작(Standing Dodge · 약 1.8m) — 이동은 동작에 들어 있는 발 디딤 그대로 */ iframe: 0.7, dist: 0, bend: 0.8, roll: 0.65, sx: 1, sz: 1 }; // 복싱 Q · E = 위빙: 옆으로 크게 빠지지 않고 허리를 숙여 머리를 U 자로 흘린다(bend 앞으로 숙임 · roll 옆으로 기울임, 라디안)
 const _wv = { ax: new THREE.Vector3(), q: new THREE.Quaternion(), p: new THREE.Quaternion() };
 function weaveLean(f) { const d = f.dodge; if (!d || !d.weave || !f.model) return;
   if (!f.spB) f.spB = ['Bip01_Spine', 'Bip01_Spine1', 'Bip01_Spine2'].map((n) => f.model.getObjectByName(n)).filter(Boolean); if (!f.spB.length) return;
@@ -2899,6 +2899,7 @@ const SLIDE_HIT = { dmg: 14, r: 1.0 };
 const DODGE_SLOW = 0.75; /* 피하기 성공 때 느리게 도는 시간(초 · 실제 시간) */
 const slowEl = document.createElement('div'); slowEl.style.cssText = 'position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:inset 0 0 160px 40px rgba(90,190,255,.55)'; slowEl.innerHTML = '<div style="position:absolute;left:50%;top:22%;transform:translateX(-50%);font-weight:900;font-size:34px;color:#bfe8ff;text-shadow:0 3px 12px #000;letter-spacing:2px">💨 피했다!</div>'; document.body.appendChild(slowEl);
 function dodgeFlash() { slowEl.style.opacity = '1'; setTimeout(() => { slowEl.style.opacity = '0'; }, DODGE_SLOW * 1000); }
+const PIVOT = { range: 4.5, turn: 9 }; /* 이 거리 안에 상대가 있으면 옆으로 빠지는 내내 상대를 향해 몸을 돌린다 → 이동이 상대를 도는 호가 된다 */
 function startDodge(side) { // -1 왼쪽 · 1 오른쪽 · 0 뒤
   const f = player; if (!f || busy(f) || emote || dodgeCd > 0 || act.prone) return; act.guard = false;
   if (!useSta(STA.dodge, '피하기')) return;
@@ -2906,7 +2907,8 @@ function startDodge(side) { // -1 왼쪽 · 1 오른쪽 · 0 뒤
   act.crouch = false; act.cover.on = false;
   const box = side !== 0 && !!f.actions[WEAVE.left] && !!f.actions[WEAVE.right]; const weave = false; // 복싱: 무릎을 굽혀 머리를 아래로 흘리는 위빙 동작(Mixamo)
   const an = box ? (side < 0 ? WEAVE.left : WEAVE.right) : side < 0 ? 'weaveL' : side > 0 ? 'weaveR' : 'backstep'; const ddur = box ? f.actions[an].getClip().duration / WEAVE.speed : DODGE.dur; if (box) playAnim(f, an, { once: true, fade: 0.1, force: true, speed: WEAVE.speed }); // 「Ducking」: 두 손을 얼굴에 올린 채 무릎을 굽혀 숙인다 — 끝나면 선 자세로 섞여 올라온다 else if (f.actions[an]) playAnim(f, an, { once: true, fade: 0.05, force: true, speed: f.actions[an].getClip().duration / DODGE.dur });
-  f.dodge = { t: 0, dir, side, weave, dur: ddur, dist: box ? WEAVE.dist : side === 0 ? DODGE.back : DODGE.side }; f.iframe = (box ? WEAVE.iframe : DODGE.iframe) + eff('dodge'); dodgeCd = DODGE.cd; sfx('whoosh');
+  f.dodge = { t: 0, dir, side, weave, dur: ddur, dist: box ? WEAVE.dist : side === 0 ? DODGE.back : DODGE.side };
+  if (side !== 0) { const pt = autoTarget(f, PIVOT.range, -1); if (pt && pt.g && Math.hypot(pt.g.position.x - f.g.position.x, pt.g.position.z - f.g.position.z) < PIVOT.range) f.dodge.pivot = pt; } /* 피벗: 가까운 상대를 축으로 돌아 들어간다 */ f.iframe = (box ? WEAVE.iframe : DODGE.iframe) + eff('dodge'); dodgeCd = DODGE.cd; sfx('whoosh');
 }
 const ctrEl = document.createElement('div'); ctrEl.style.cssText = 'position:fixed;left:50%;bottom:150px;transform:translateX(-50%);display:none;z-index:6;pointer-events:none;text-align:center;font-weight:900;font-size:22px;color:#ffe45c;text-shadow:0 2px 8px #000';
 ctrEl.innerHTML = '⚡ 카운터! 지금 공격<div style="width:220px;height:8px;border-radius:4px;background:rgba(0,0,0,.55);margin-top:5px;overflow:hidden"><div id="ctr-bar" style="height:100%;background:#ffe45c"></div></div>'; document.body.appendChild(ctrEl);
@@ -2916,6 +2918,7 @@ function updateDodge(dt) {
   const f = player; if (!f) return;
   f.iframe = Math.max(0, (f.iframe || 0) - dt);
   const d = f.dodge; if (!d) return;
+  if (d.pivot && d.pivot.g && !(d.pivot.ko > 0)) { const px = d.pivot.g.position.x - f.g.position.x; const pz = d.pivot.g.position.z - f.g.position.z; if (px * px + pz * pz > 0.04) f.heading = angleLerp(f.heading, Math.atan2(px, pz), Math.min(1, dt * PIVOT.turn)); }
   const dd = d.dur || DODGE.dur; d.t += dt; const k = Math.min(1, d.t / dd); const sp = (d.dist / dd) * (k < 0.7 ? 1.3 : 0.3); // 처음에 빠르게 빠지고 끝에서 멈춘다
   tryMove(f.g, f.g.position.x + d.dir.x * sp * dt, f.g.position.z + d.dir.z * sp * dt, 0.28);
   if (k >= 1 || f.ko > 0) f.dodge = null; // 몸 전체를 기울이던 방식은 뺐다 — 허리만 숙이는 동작(weaveL · weaveR · backstep)을 쓴다
