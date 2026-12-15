@@ -35,6 +35,9 @@ const TYPES = {
 
 const players = new Map(); // id → 상태
 const clients = new Set(); // SSE 연결
+const RAID_HP = [150, 240, 340, 460, 600, 800]; // 보스 직급별 체력(주니어 … 오너) — index.html 의 BOSS.tiers 와 같은 값
+const raid = { on: false, i: 0, hp: 0, maxHp: 0, seq: 0, nextAt: 0, cleared: 0, by: '' };
+const raidSpawn = () => { raid.maxHp = Math.round(RAID_HP[raid.i] * (1 + 0.6 * (Math.max(1, players.size) - 1))); raid.hp = raid.maxHp; raid.seq += 1; }; // 사람이 많을수록 체력이 는다(1명 늘 때마다 +60%)
 let hits = [];            // 다음 전송 때 보낼 맞은 기록
 let chats = [];           // 다음 전송 때 보낼 대화
 let gives = [];           // 다음 전송 때 보낼 코인 보내기
@@ -175,6 +178,20 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  if (url.pathname === '/mp/raid' && req.method === 'POST') { // 같이 하는 보스 레이드: 서버가 직급 · 체력을 들고 모두에게 알린다
+    readBody(req, res, (text) => {
+      let b = null;
+      try { b = JSON.parse(text); } catch { b = null; }
+      const id = b && word(b.id, /^[a-z0-9]{6,16}$/, 16); const now = Date.now();
+      if (!id || !players.has(id)) { res.writeHead(400).end(); return; }
+      if (b.type === 'start') { if (!raid.on) { raid.on = true; raid.i = 0; raid.by = id; raid.nextAt = now + 3000; raidSpawn(); } }
+      else if (b.type === 'dmg') { if (raid.on && b.seq === raid.seq && now >= raid.nextAt) { raid.hp -= num(b.n, 0, 400); if (raid.hp <= 0) { raid.i += 1; if (raid.i >= RAID_HP.length) { raid.on = false; raid.i = 0; raid.cleared += 1; raid.seq += 1; } else { raid.nextAt = now + 5000; raidSpawn(); } } } }
+      else if (b.type === 'stop') { if (raid.on && raid.by === id) { raid.on = false; raid.seq += 1; } }
+      else { res.writeHead(400).end(); return; }
+      res.writeHead(204).end();
+    });
+    return;
+  }
   if (url.pathname === '/mp/event' && req.method === 'POST') {
     readBody(req, res, (text) => {
       let b = null;
@@ -211,7 +228,8 @@ setInterval(() => {
   const now = Date.now();
   players.forEach((p, id) => { if (now - p.at > STALE_MS) players.delete(id); });
   const list = [...players.values()].map(({ at, ...p }) => p);
-  const msg = `data: ${JSON.stringify({ players: list, hits, chats, kills, gives, stats: [...stats.values()].slice(-60) })}\n\n`;
+  if (raid.on && !players.size) raid.on = false;
+  const msg = `data: ${JSON.stringify({ players: list, hits, chats, kills, gives, stats: [...stats.values()].slice(-60), raid: { on: raid.on, i: raid.i, hp: Math.max(0, Math.round(raid.hp)), maxHp: raid.maxHp, seq: raid.seq, wait: Math.max(0, raid.nextAt - now), cleared: raid.cleared } })}\n\n`;
   hits = []; chats = []; kills = []; gives = [];
   clients.forEach((c) => c.write(msg));
 }, TICK_MS);
