@@ -120,6 +120,21 @@
   body.touch #hud { zoom: .7; right: 190px; } body.touch #missions { zoom: .62; } body.touch #minimap { zoom: .5; } body.touch #panel { zoom: .7; }
   body.touch #me { zoom: .62; bottom: auto; top: 150px; } body.touch #log { zoom: .7; bottom: 300px; max-height: 64px; overflow: hidden; } body.touch #help, body.touch #keys-btn, body.touch #t-btn { display: none !important; } body.touch #news-btn { zoom: .75; } body.touch #prompt { bottom: 150px; }
   body.touch #mode .mrow { flex-wrap: wrap; justify-content: center; } body.touch #mode, body.touch #create { overflow: auto; }
+  /* 📱 모바일 전용: 캐릭터 만들기 · 모드 고르기 창을 화면 안에 맞춘다(PC 는 그대로) */
+  body.touch #create .box { width: 96vw; max-height: 96dvh; gap: 12px; padding: 10px 12px; align-items: stretch; }
+  body.touch #create canvas { height: min(400px, calc(96dvh - 20px)); width: auto; aspect-ratio: 3 / 4; flex: 0 0 auto; align-self: center; }
+  body.touch #create .right { width: auto; flex: 1 1 0; min-width: 0; max-height: calc(96dvh - 20px); gap: 8px; padding-right: 4px; -webkit-overflow-scrolling: touch; }
+  body.touch #create h2 { font-size: 18px; margin-bottom: 4px; } body.touch #create .grid { max-height: none; overflow: visible; }
+  body.touch #create .grid button { font-size: 13.5px; padding: 11px 6px; min-height: 42px; } body.touch #create .grid.dots { gap: 10px; } body.touch #create .grid.dots button { width: 36px; height: 36px; min-height: 0; padding: 0; }
+  body.touch #create select, body.touch #create input { font-size: 16px; min-height: 42px; box-sizing: border-box; width: 100%; }
+  body.touch #create .go { position: sticky; bottom: 0; min-height: 48px; box-shadow: 0 -8px 12px #232733; }
+  body.touch #mode .mbox { padding: 12px 14px; max-width: 96vw; max-height: 96dvh; overflow: auto; box-sizing: border-box; } body.touch #mode h2 { font-size: 19px; } body.touch #mode .msub { margin-bottom: 10px; }
+  body.touch #mode .mrow { gap: 8px; } body.touch #mode button { width: 148px; padding: 10px 8px; gap: 4px; } body.touch #mode .mi { font-size: 28px; } body.touch #mode b { font-size: 15px; } body.touch #mode i { font-size: 11.5px; }
+  @media (orientation: portrait) {
+    body.touch #create { align-items: stretch; } body.touch #create .box { flex-direction: column; width: 100vw; height: 100dvh; max-height: none; border-radius: 0; gap: 8px; }
+    body.touch #create canvas { height: 28dvh; } body.touch #create .right { max-height: none; min-height: 0; flex: 1 1 0; }
+    body.touch #mode button { width: 44vw; }
+  }
   .tj { position: absolute; left: 22px; bottom: 70px; width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,.14); border: 2px solid rgba(255,255,255,.35); pointer-events: auto; touch-action: none; }
   .tj i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255,255,255,.7); pointer-events: none; }
   .tb { position: absolute; width: 58px; height: 58px; border-radius: 50%; background: rgba(20,24,34,.62); border: 2px solid rgba(255,255,255,.45); color: #fff; font-weight: 800; font-size: 12px; line-height: 1.1; text-align: center; display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none; }
