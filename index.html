@@ -1196,7 +1196,8 @@ function addMixamo(obj, clips, full) {
   } catch (e) { console.warn('Mixamo 동작 옮기기 실패', e); }
 }
 // 상점에서 산 동작만 그때 받아 내 캐릭터에 붙인다(시작할 때 전부 받지 않는다 · 같은 동작은 한 번만 만든다)
-const motionJobs = {};
+const motionJobs = {}; const motionSrc = {}; /* 받은 동작 원본 — NPC 에게도 같은 동작을 입힐 때 쓴다 */
+function giveMotion(f, key) { if (f.actions[key]) return true; const c = motionSrc[key]; const mx = LIB.mx; if (!c || !mx || !f.model || !f.mixer) return false; const rig = f.model.userData.mxRig || f.mxRig || (f.mxRig = makeRig(mx, f.model)); const out = retarget(mx, c, rig); out.name = key; out.userData = { root: c.userData.root, off: 0 }; f.actions[key] = f.mixer.clipAction(out); return true; }
 function loadMotion(key, file, limb) {
   if (!player || !LIB.mx) return Promise.resolve(false);
   if (player.actions[key]) return Promise.resolve(true);
@@ -1210,7 +1211,7 @@ function loadMotion(key, file, limb) {
     for (let t = 0; t < c.duration; t += 1 / 30) { a.time = t; mx.mixer.update(0); mx.scene.updateMatrixWorld(true); const h = mx.W('Hips');
       const m = limb === 'foot' ? Math.max(...['LeftFoot', 'RightFoot'].map((n) => mx.W(n).y + 0.5 * far(n, h))) : limb === 'head' ? far('Head', h) : Math.max(far('LeftHand', h), far('RightHand', h));
       ext.push(Number(m.toFixed(3))); if (m > best) { best = m; bt = t; } }
-    a.stop(); mx.mixer.uncacheAction(c);
+    a.stop(); mx.mixer.uncacheAction(c); motionSrc[key] = c;
     const rig = player.model.userData.mxRig || player.mxRig || (player.mxRig = makeRig(mx, player.model)); const out = retarget(mx, c, rig); out.name = key; out.userData = { root: c.userData.root, off: 0, peak: bt, ext };
     player.actions[key] = player.mixer.clipAction(out); return true; }).catch((e) => { console.warn('동작 받기 실패', file, e); delete motionJobs[key]; return false; });
   return motionJobs[key];
@@ -1945,6 +1946,7 @@ function footKey(left) { if (!player) return; comboAttack('l', left); } // 복�
 const CHEER = { j: ['cheerA', '👏', '박수'], k: ['cheerB', '🙌', '환호'], n: ['cheerC', '📣', '파이팅!'], m: ['cheerD', '🎉', '만세'] }; const CHEER_ICON = { cheerA: '👏', cheerB: '🙌', cheerC: '📣 파이팅!', cheerD: '🎉 만세' }; let cheerCd = 0;
 function cheer(b) { const f = player; const C = CHEER[b]; if (!f || !C || f.ko > 0 || performance.now() < cheerCd) return; cheerCd = performance.now() + 700; if (f.actions[C[0]]) { playAnim(f, C[0], { once: true, fade: 0.15, force: true }); MP.aseq = (MP.aseq || 0) + 1; } powText(f.g.position.clone().setY(2.4), `${C[1]} ${C[2]}`, '#ffd34d'); showCmd('', b, null, null, `${C[1]} ${C[2]}`); sfx(b === 'm' ? 'whoosh' : 'coin'); }
 function comboAttack(key, left) {
+  if (player && player.kip) return; if (player && player.down > 0 && player.ko <= 0 && groundMove(key)) return; /* 누운 채: 발 = 차며 일어나기 · 손 = 발목 걸기 */
   if (myTeam() === 'cheer') { cheer(key === 'l' ? (left === undefined ? (combo.left ? 'n' : 'm') : left ? 'n' : 'm') : key); return; } /* 응원하는 사람: A S Q W = 응원 액션 */
   if (hold && hold.v === player) { if (!combo.follow) { hold.esc += 1; sfx('swing'); FXS.shake = Math.max(FXS.shake, 0.03); } return; } // 잡혔을 때: 누를 때마다 탈출 게이지가 찬다
   if (hold && hold.a === player) { holdInput(key); return; } // key: j = 왼손 · k = 오른손 · l = 발(left 가 참이면 왼발)
@@ -2125,7 +2127,7 @@ function updateProps(dt) {
 // ⌨ 조작법 창 — 키보드 그림 위에 키마다 하는 일을 색으로 나눠 보여 준다
 const KEYMAP = [ /* 한 키에 한 기능. 왼손으로 공격(A S · Q W), 오른손으로 이동(화살표) */
   [['Q', '왼발', 'atk'], ['W', '오른발', 'atk'], ['E', '변신 켜기 · 끄기', 'etc'], ['R', '장전', 'etc'], ['T', '동작 상점 · 보유 동작', 'etc'], ['Y', '코인 보내기', 'etc'], ['U', '변신 (E 와 같음)', 'etc'], ['I', '인벤토리 · 탈', 'etc'], ['O', '라디오 (다음 채널 · 끔)', 'etc'], ['P', '이 조작법 창', 'etc']],
-  [['A', '왼손', 'atk'], ['S', '오른손', 'atk'], ['D', '노리는 상대 바꾸기 (자동 ↔ 한 명 고정)', 'def'], ['Tab', '순위표 (누르는 동안)', 'etc'], ['F', '말 걸기 · 들기 / 던지기', 'etc'], ['G', '막기 (X 와 같음)', 'def'], ['H', '조작법 (P 와 같음)', 'etc'], ['J', '업데이트 내역', 'etc'], ['K', '훈련장 가기 · 나오기', 'etc'], ['L', '', ''], ['Enter', '대화', 'etc']],
+  [['A', '왼손', 'atk'], ['S', '오른손', 'atk'], ['D', '노리는 상대 바꾸기 (자동 ↔ 한 명 고정)', 'def'], ['Tab', '순위표 (누르는 동안)', 'etc'], ['F', '말 걸기 · 들기 / 던지기', 'etc'], ['G', '막기 (X 와 같음)', 'def'], ['H', '조작법 (P 와 같음)', 'etc'], ['J', '업데이트 내역', 'etc'], ['K', '훈련장 가기 · 나오기', 'etc'], ['L', '감정 표현 (열고 숫자 키)', 'etc'], ['Enter', '대화', 'etc']],
   [['Shift', '달리기 (누른 채 이동)', 'move', 'w2'], ['Z', '엄폐', 'def'], ['X', '막기 · 맞기 직전 = 패링 · X + ← / → = 피하기', 'def'], ['C', '앉기', 'move'], ['V', '구르기', 'def'], ['B', '상점', 'etc'], ['N', '훈련장: 보스 부르기 (누를 때마다 다음 직급)', 'etc'], ['M', '훈련장: 보스 돌려보내기', 'etc']],
   [['Ctrl', '엎드리기', 'move', 'w2'], ['Space', '점프 · 공중에서 Q / W = 점프 발차기', 'move', 'w4'], ['↑ ← ↓ →', '이동', 'move', 'w2'], ['🖱 좌 / 우클릭', '왼손 / 오른손', 'atk', 'w2']],
 ];
@@ -2377,7 +2379,7 @@ const nowSec = () => performance.now() / 1000;
 const CODE_KEY = { Space: ' ', Enter: 'enter', NumpadEnter: 'enter', Escape: 'escape', ShiftLeft: 'run', ShiftRight: 'run', AltLeft: 'alt', AltRight: 'alt', ControlLeft: 'prone', ControlRight: 'prone',
   ArrowUp: 'w', ArrowDown: 's', ArrowLeft: 'a', ArrowRight: 'd' }; /* 화살표 = 이동 · Shift = 달리기 · Ctrl = 엎드리기 */
 /* 키 배치: 화살표 = 이동 / A S = 왼손 · 오른손 / Q W = 왼발 · 오른발 / E = 변신 / P = 조작법 / D = 타깃 전환. 값은 코드 안에서 쓰는 이름 */
-const KEY_MAP = { a: 'j', s: 'k', q: 'n', w: 'm', e: 'u', p: 'h', d: 'tgt', x: 'g', j: 'news', k: 'gym', n: 'bsel', m: 'bstop', l: '' }; /* N = 훈련장 보스 고르기 · M = 보스 돌려보내기 */ /* U = 변신 · H = 조작법 · J = 업데이트 내역 · K = 훈련장 · X = 달리기 */
+const KEY_MAP = { a: 'j', s: 'k', q: 'n', w: 'm', e: 'u', p: 'h', d: 'tgt', x: 'g', j: 'news', k: 'gym', n: 'bsel', m: 'bstop', l: 'emo' }; /* N = 훈련장 보스 고르기 · M = 보스 돌려보내기 */ /* U = 변신 · H = 조작법 · J = 업데이트 내역 · K = 훈련장 · X = 달리기 */
 function keyOf(e) {
   const c = e.code || '';
   if (c.startsWith('Key')) { const l = c.slice(3).toLowerCase(); return KEY_MAP[l] !== undefined ? KEY_MAP[l] : l; }
@@ -2391,6 +2393,7 @@ addEventListener('keydown', (e) => {
   if (k === 'tab') { if (!e.repeat) showKD(true); return; }
   keys.add(k); if (!e.repeat) keyAt[k] = performance.now();
   if (e.repeat || !player) return;
+  if (emoKey(k)) return;
   if (['a', 'd', 's', 'w'].includes(k) && player.atk && combo.last && !combo.last.dir && performance.now() - combo.last.t < CMD_LATE && !(player.atk.hi > 0) && !player.atk.hit) { const L = combo.last; combo.last = null; player.atk = null; player.atkCool = 0; combo.seq = combo.seq.slice(0, -1); combo.start = 0; combo.left = L.left; combo.follow = true; comboAttack(L.key); combo.follow = false; } /* 방향키를 공격 키보다 조금 늦게 눌러도 커맨드로 본다 */
   if (k === 'g') guardAt = performance.now(); // 패링 판정용: 막기를 누른 순간
   if (k === 'enter') { e.preventDefault(); if (document.pointerLockElement) document.exitPointerLock(); keys.clear(); document.getElementById('chat-in').focus(); return; }
@@ -2531,7 +2534,7 @@ function updateHold(dt) { holdCd = Math.max(0, holdCd - dt); const h = hold; if 
   if (h.v.isPlayer || h.a.isPlayer) { holdEl.style.display = 'block'; holdEl.innerHTML = h.v.isPlayer ? `🤼 잡혔다! <b>A · S 연타</b>로 탈출<br>${bar}` : `🤼 잡았다 · <b>A S</b> 치기 ${h.strikes}/${GRAB.strikes} · <b>Q W</b> 메치기 · <b>← →</b>+<b>Q W</b> 내던지기<br>상대 탈출 ${bar} · ${Math.max(0, GRAB.sec - h.t).toFixed(1)}초 뒤 자동 메치기`; }
   if (h.esc >= GRAB.need) { endHold('escape'); return; }
   if (h.t >= GRAB.sec) endHold('finish'); }
-const busy = (f) => !!(f.held || f.ko > 0 || f.down > 0 || f.atk || f.roll || f.dodge || f.vault || f.slide || f.pick || f.shootT > 0 || f.reloading || f.vy !== 0 || f.landT > 0);
+const busy = (f) => !!(f.kip || f.held || f.ko > 0 || f.down > 0 || f.atk || f.roll || f.dodge || f.vault || f.slide || f.pick || f.shootT > 0 || f.reloading || f.vy !== 0 || f.landT > 0);
 const act = { crouch: false, guard: false, cover: { on: false, c: null, n: v3(1, 0, 0) } };
 // 가드(G 누르고 있기): 앞에서 오는 피해의 80% 를 막는다. 가드 중 · 막을 때마다 스태미나가 줄고, 0 이 되면 가드가 풀려 잠깐 못 쓴다
 const GUARD = { max: 100, drain: 10, regen: 20, block: 0.8, costPerDmg: 1.5, lock: 2.0 };
@@ -2796,6 +2799,7 @@ aimRing.m.rotation.x = -Math.PI / 2; aimRing.m.visible = false; scene.add(aimRin
 function updateAimRing(dt) { const a = aimRing; a.t -= dt; const ok = a.t > 0 && a.tgt && a.tgt.g && (a.tgt.ko || 0) <= 0; a.m.visible = !!ok; if (!ok) return; a.m.position.set(a.tgt.g.position.x, 0.04, a.tgt.g.position.z); a.m.material.opacity = Math.min(0.85, a.t * 1.5); a.m.rotation.z += dt * 2; }
 // 🛡 가드 자세 — 몸은 싸움 준비 자세, 두 손은 스타일마다 정한 자리(머리 뼈 기준: 옆 · 위 · 앞, m)에 갖다 놓는다. 팔꿈치는 아래로 접는다
 const GUARD_POSE = {
+  face: { L: [0.045, -0.04, 0.115], R: [-0.045, -0.06, 0.105] },                     // 얼굴을 세게 맞았을 때: 두 손으로 얼굴을 감싼다
   boxing: { L: [0.09, -0.08, 0.16], R: [-0.09, -0.09, 0.13] },                    // 두 주먹을 볼 옆에 — 높은 가드
   muaythai: { L: [0.08, 0.07, 0.3], R: [-0.09, 0.02, 0.16] },                       // 앞손을 길게 내민 롱 가드
   taekwondo: { L: [0.1, -0.2, 0.34], R: [-0.1, -0.3, 0.15] },                       // 앞손은 가슴 높이로 내밀고 뒷손은 명치 앞
@@ -2842,9 +2846,10 @@ function applyFist(f, dt, on) {
 }
 // 🌀 상태 이상 — 맞은 공격에 따라 걸린다. 경직: 잠깐 못 움직임 · 공포: 달아남(NPC) · 둔화: 느려짐
 const FX = { stun: { sec: 0.9, icon: '💫', name: '경직', kinds: ['upper', 'headbutt', 'elbow', 'throw'] }, slow: { sec: 2.5, icon: '🐢', name: '둔화', kinds: ['body', 'knee', 'sweep', 'side', 'slide'], mul: 0.55 }, fear: { sec: 3.5, icon: '😱', name: '공포', kinds: ['round', 'spin', 'fly'], dmg: 22 },
-  limp: { sec: 3.5, icon: '🦵', name: '절뚝임', kinds: ['kick', 'sweep', 'slide', 'side', 'knee'], mul: 0.65, lowHp: 0.3 } };
+  limp: { sec: 7, icon: '🦵', name: '절뚝임', kinds: ['kick', 'sweep', 'slide', 'side', 'knee'], mul: 0.65, lowHp: 0.3 } };
 function applyFx(target, amount, kind, attacker) {
   if (target.ko > 0) return;
+  if (FACE.kinds.includes(kind) && amount >= FACE.at && !target.def.bag) { target.faceT = FACE.sec; target.faceD = FACE.delay; window.__faceN = (window.__faceN || 0) + 1; }
   const tier = attacker && attacker.isPlayer ? hitTier : 0; const give = (id) => { const x = FX[id]; target.fx = target.fx || {}; target.fx[id] = Math.max(target.fx[id] || 0, x.sec * (1 + TIER.fx * tier)); powText(target.g.position.clone().setY(2.25), `${x.icon} ${x.name}`, '#c9a6ff'); if (target.isPlayer) log(`${x.icon} ${x.name} 상태 · ${x.sec}초`); fighterLabel(target); };
   if (FX.stun.kinds.includes(kind)) { give('stun'); target.hitT = Math.max(target.hitT || 0, FX.stun.sec); if (!target.isPlayer) target.atk = null; }
   if (FX.slow.kinds.includes(kind)) give('slow');
@@ -2894,7 +2899,7 @@ function tickFade() { if (!player || (fadeTick++ % 3)) return; const to = _fdA.c
   faded.forEach((m0, o) => { if (hit.has(o)) return; o.material.dispose(); o.material = m0; faded.delete(o); }); }
 /* 📰 업데이트 내역 */
 const NEWS = [
-  ['12/14 · 최신', ['👔 보스전: 주니어 → 시니어 → 매니저 → 치프 → 디렉터 → 오너 · 직급마다 능력치와 고유 기술이 다름 · 시작 화면 「보스 레이드」 = 같이 하기에 들어온 사람 모두가 한 보스 체력을 함께 깎음(혼자면 혼자) · 개인전에서는 무작위로 나타남 · 직급별 대사와 머리 소품', '👮 경비 출동: 수배 별이 생기면 5초 뒤 경비가 달려와 쫓는다(별 3개부터 2명 · 별이 내려가면 복귀 · 잡히면 벌금)', '⚔️ 보스 레이드는 훈련장 마당에서 — 가구 없는 빈 곳에서 싸운다', '🥊 훈련장 연습 보스: N = 다음 직급 부르기 · M = 돌려보내기(보상 없음)', '📱 모바일: 휴대폰 브라우저에서 터치로 조작(왼쪽 스틱 이동 · 끝까지 밀면 달리기 · 오른쪽 단추 손/발/막기/점프/구르기 · 화면 끌기 = 시점)', '📦 던진 물건: 무게중심을 축으로 진행 방향으로 구르며 날아가고, 떨어지면 튀다가 미끄러져 멈춤 · 무거울수록 천천히 돌고 덜 튐', '🥊 훈련장 샌드백: 세게 치면 크게 흔들리고 내구도가 다하면(또는 한 방 70 이상) 부서짐 · 0 키 또는 15초 뒤 원복', '미끄러짐 보정: 맞고 휘청일 때 · 쓰러질 때 몸이 발 디딤대로 움직임(따로 밀리지 않음) · 막혔을 때 제자리 걸음 없음 · 밀릴 때 점점 느려지며 섬', '훈련장(K): 스킬 전부 최고 단계 · 7 변신 체험 · 8 무기 전부 · 9 회복 — 나가면 원래대로', '지나가는 사람 반응: 근처에서 싸우면 NPC 가 놀라 달아나거나 멈춰 구경하며 한마디', '낮밤: 8분에 하루 — 햇빛 · 하늘 · 화면 밝기가 시각에 따라 바뀜(왼쪽 아래 시계)', '라디오(O): 로파이 · 신스웨이브 · 8비트 3채널', 'NPC 5명 추가(모두 7명)', '수배 단계 ★1~5: NPC 를 쓰러뜨리면 별이 오르고 주변 NPC 가 몰려옴 · 22초 조용하면 하나씩 내려감 · 쓰러지면 풀림', '맞는 동작 12개 추가: 뒤 · 왼쪽 · 오른쪽에서 맞으면 그쪽으로 휘청, 간 맞고 주저앉기, 큰 어퍼컷, 쓰러지는 동작 2종', '잡기 다시 만듦: 잡은 뒤 A S = 치기(3번) · Q W = 메치기 · ← → + Q W = 옆으로 내던지기 · 끌어당기며 붙잡음', '피벗 피하기: 가까이에 상대가 있으면 옆으로 빠지면서 상대를 축으로 돌아 옆구리 쪽으로 들어감', '옆 피하기를 다시 크게 빠지는 동작으로(약 1.6m) · 왼쪽은 오른쪽을 좌우로 뒤집은 대칭 동작', '맞받아치기 카운터: 상대가 치려는 순간에 먼저 맞히면 피해 ×1.5(나도 치려다 맞으면 ×1.5)', '다듬기: 피한 뒤 방향키를 누르고 있어도 몸이 돌지 않음 · 옛 키로 적혀 있던 안내 문구 수정', '키 변경: Shift = 달리기 · X = 막기(X + ← / → 피하기)', '파운딩 동작 교체(두 팔을 들어 양손으로 내려찍기) · 옆 피하기를 복싱 스텝으로(왼쪽 · 오른쪽 서로 다른 동작)', '물건마다 무게가 달라 던지는 거리가 다름(모니터 5kg ~ 소파 40kg) · NPC 도 가벼운 물건을 집어 던짐', '동작 상점에 「전체 · 안 산 것 · 산 것」 보기 · 커맨드 넣는 법 설명을 표로 정리', '진단명이 맞은 공격에 따라 달라짐(코뼈 골절 · 턱뼈 골절 · 늑골 골절 등) · 맞은 부위에서 피가 튀고 흘러내림', '커맨드: ← → 를 잠깐 누를 때와 공격 중에는 화면이 돌지 않음 · 방향키를 눌렀다 떼고 바로 공격 키를 눌러도(번갈아) 커맨드 인정', '캐릭터 만들기: 고른 아이템이 미리보기에 바로 입혀짐 · 상의 색과 하의 색을 따로 고르기(13색)', '자동 조준 수정: 화면을 돌려도 가까운 상대 쪽으로 침', 'Tab 을 누르는 동안 순위표(쓰러뜨림 · 쓰러짐) 표시', '화면 아래에 지금 노리는 상대(자동 / 한 명 고정)와 바꾸는 키(D)를 항상 표시', '옆 피하기를 크게 빠지는 동작으로 교체(약 1.8m 옆으로 발을 디뎌 빠짐)', '피하는 동안 방향키로 미끄러지던 문제 수정 · 피하기 성공 때 슬로모션과 「피했다!」', '커맨드 인식 개선: 치는 도중 넣은 방향 커맨드가 그대로 나감 · 타격 직후 바로 이어짐 · 방향키를 조금 늦게 눌러도 인정', '이동 = 화살표 · Shift 막기(Shift + ← / → 피하기) · Ctrl 엎드리기 · X 달리기', '공격 키를 연타해도 마지막 입력 하나만 기억', '맞은 자리에 붉은 멍 · 핏자국 · 바닥 핏방울 · 쓰러지면 「전치 N주입니다」 진단', '카메라를 가리는 벽 · 물건 반투명', '1:1 대결 링 + 관중 · 훈련장(K) + 샌드백 · 이 업데이트 내역 창(J)']],
+  ['12/14 · 최신', ['👔 보스전: 주니어 → 시니어 → 매니저 → 치프 → 디렉터 → 오너 · 직급마다 능력치와 고유 기술이 다름 · 시작 화면 「보스 레이드」 = 같이 하기에 들어온 사람 모두가 한 보스 체력을 함께 깎음(혼자면 혼자) · 개인전에서는 무작위로 나타남 · 직급별 대사와 머리 소품', '🙂 감정 표현 14가지: L 로 열고 숫자 키 — 가까운 NPC 가 받아 준다', '🗣 NPC 가 혼잣말 · 폰 보기 · 둘이 수다 · 인사를 한다', '🦵 누운 채 반격: 발 키 = 차며 일어나기 · 손 키 = 발목 걸기', '🤕 얼굴을 세게 맞으면 두 손으로 얼굴을 부여잡는다 · 다리를 맞으면 7초 절뚝인다', '👮 경비 출동: 수배 별이 생기면 5초 뒤 경비가 달려와 쫓는다(별 3개부터 2명 · 별이 내려가면 복귀 · 잡히면 벌금)', '⚔️ 보스 레이드는 훈련장 마당에서 — 가구 없는 빈 곳에서 싸운다', '🥊 훈련장 연습 보스: N = 다음 직급 부르기 · M = 돌려보내기(보상 없음)', '📱 모바일: 휴대폰 브라우저에서 터치로 조작(왼쪽 스틱 이동 · 끝까지 밀면 달리기 · 오른쪽 단추 손/발/막기/점프/구르기 · 화면 끌기 = 시점)', '📦 던진 물건: 무게중심을 축으로 진행 방향으로 구르며 날아가고, 떨어지면 튀다가 미끄러져 멈춤 · 무거울수록 천천히 돌고 덜 튐', '🥊 훈련장 샌드백: 세게 치면 크게 흔들리고 내구도가 다하면(또는 한 방 70 이상) 부서짐 · 0 키 또는 15초 뒤 원복', '미끄러짐 보정: 맞고 휘청일 때 · 쓰러질 때 몸이 발 디딤대로 움직임(따로 밀리지 않음) · 막혔을 때 제자리 걸음 없음 · 밀릴 때 점점 느려지며 섬', '훈련장(K): 스킬 전부 최고 단계 · 7 변신 체험 · 8 무기 전부 · 9 회복 — 나가면 원래대로', '지나가는 사람 반응: 근처에서 싸우면 NPC 가 놀라 달아나거나 멈춰 구경하며 한마디', '낮밤: 8분에 하루 — 햇빛 · 하늘 · 화면 밝기가 시각에 따라 바뀜(왼쪽 아래 시계)', '라디오(O): 로파이 · 신스웨이브 · 8비트 3채널', 'NPC 5명 추가(모두 7명)', '수배 단계 ★1~5: NPC 를 쓰러뜨리면 별이 오르고 주변 NPC 가 몰려옴 · 22초 조용하면 하나씩 내려감 · 쓰러지면 풀림', '맞는 동작 12개 추가: 뒤 · 왼쪽 · 오른쪽에서 맞으면 그쪽으로 휘청, 간 맞고 주저앉기, 큰 어퍼컷, 쓰러지는 동작 2종', '잡기 다시 만듦: 잡은 뒤 A S = 치기(3번) · Q W = 메치기 · ← → + Q W = 옆으로 내던지기 · 끌어당기며 붙잡음', '피벗 피하기: 가까이에 상대가 있으면 옆으로 빠지면서 상대를 축으로 돌아 옆구리 쪽으로 들어감', '옆 피하기를 다시 크게 빠지는 동작으로(약 1.6m) · 왼쪽은 오른쪽을 좌우로 뒤집은 대칭 동작', '맞받아치기 카운터: 상대가 치려는 순간에 먼저 맞히면 피해 ×1.5(나도 치려다 맞으면 ×1.5)', '다듬기: 피한 뒤 방향키를 누르고 있어도 몸이 돌지 않음 · 옛 키로 적혀 있던 안내 문구 수정', '키 변경: Shift = 달리기 · X = 막기(X + ← / → 피하기)', '파운딩 동작 교체(두 팔을 들어 양손으로 내려찍기) · 옆 피하기를 복싱 스텝으로(왼쪽 · 오른쪽 서로 다른 동작)', '물건마다 무게가 달라 던지는 거리가 다름(모니터 5kg ~ 소파 40kg) · NPC 도 가벼운 물건을 집어 던짐', '동작 상점에 「전체 · 안 산 것 · 산 것」 보기 · 커맨드 넣는 법 설명을 표로 정리', '진단명이 맞은 공격에 따라 달라짐(코뼈 골절 · 턱뼈 골절 · 늑골 골절 등) · 맞은 부위에서 피가 튀고 흘러내림', '커맨드: ← → 를 잠깐 누를 때와 공격 중에는 화면이 돌지 않음 · 방향키를 눌렀다 떼고 바로 공격 키를 눌러도(번갈아) 커맨드 인정', '캐릭터 만들기: 고른 아이템이 미리보기에 바로 입혀짐 · 상의 색과 하의 색을 따로 고르기(13색)', '자동 조준 수정: 화면을 돌려도 가까운 상대 쪽으로 침', 'Tab 을 누르는 동안 순위표(쓰러뜨림 · 쓰러짐) 표시', '화면 아래에 지금 노리는 상대(자동 / 한 명 고정)와 바꾸는 키(D)를 항상 표시', '옆 피하기를 크게 빠지는 동작으로 교체(약 1.8m 옆으로 발을 디뎌 빠짐)', '피하는 동안 방향키로 미끄러지던 문제 수정 · 피하기 성공 때 슬로모션과 「피했다!」', '커맨드 인식 개선: 치는 도중 넣은 방향 커맨드가 그대로 나감 · 타격 직후 바로 이어짐 · 방향키를 조금 늦게 눌러도 인정', '이동 = 화살표 · Shift 막기(Shift + ← / → 피하기) · Ctrl 엎드리기 · X 달리기', '공격 키를 연타해도 마지막 입력 하나만 기억', '맞은 자리에 붉은 멍 · 핏자국 · 바닥 핏방울 · 쓰러지면 「전치 N주입니다」 진단', '카메라를 가리는 벽 · 물건 반투명', '1:1 대결 링 + 관중 · 훈련장(K) + 샌드백 · 이 업데이트 내역 창(J)']],
   ['12/14', ['훅 · 어퍼컷 등에서 캐릭터가 사라지던 문제 수정', 'NPC 도 막기 사용 · 막으며 받는 동작 4종(가운데 · 몸통 · 좌 · 우)', '탈 8종 · 1:1 대결 모드(선수 2명 + 응원) · 응원 액션 4종', '방향 커맨드 17종 · 머리 위 커맨드 표시 · 타깃 전환(D) · 변신 5종 · 벽 너머 타격 차단', '동작별 강화(피해 · 속도 · 밀어내기 · 사거리 5단계) · 동작 상점 68개와 미리보기', '시작 로딩 줄임 · 그림자 최적화 · Poly Haven 가림막 · 모니터', '복싱 전용 · Mixamo 동작 원본 그대로 · 위빙 · 밟기 · 조르기 · 메치기 · 크리티컬']],
   ['12/11', ['맞는 동작 다양화 · 다리 부상 때 절뚝임 · 부위별 부상(전치 n주)', '가드 자세와 가드 게이지(HP · SP · GD 세 줄)', '옷장: 악세서리 13종 · 다른 접속자에게도 보임', '격투 스타일 · 스킬 트리 · 기력 · 상태 이상 · 날아차기', '팀전(레드 대 블루 · 봇 투입) · 방 나누기 · 피하기 / 패링 / 카운터', '오피스 난투 첫 공개 — 화면 · 같이 하기 서버']],
 ];
@@ -2999,6 +3004,7 @@ function startDodge(side) { // -1 왼쪽 · 1 오른쪽 · 0 뒤
 }
 const ctrEl = document.createElement('div'); ctrEl.style.cssText = 'position:fixed;left:50%;bottom:150px;transform:translateX(-50%);display:none;z-index:6;pointer-events:none;text-align:center;font-weight:900;font-size:22px;color:#ffe45c;text-shadow:0 2px 8px #000';
 ctrEl.innerHTML = '⚡ 카운터! 지금 공격<div style="width:220px;height:8px;border-radius:4px;background:rgba(0,0,0,.55);margin-top:5px;overflow:hidden"><div id="ctr-bar" style="height:100%;background:#ffe45c"></div></div>'; document.body.appendChild(ctrEl);
+const FACE = { at: 11, sec: 1.7, delay: 0.32, kinds: ['cross', 'hook', 'elbow', 'headbutt', 'upper', 'spin'] }; /* 얼굴을 at 이상으로 맞으면 sec 초 동안 얼굴을 부여잡는다 */
 // 🚨 수배 단계(★ 최대 5): NPC 를 쓰러뜨릴 때마다 별이 하나 오른다. 별이 있으면 그 거리 안의 NPC 가 나를 먼저 노리고 더 자주 때린다. calm 초 동안 아무도 안 쓰러뜨리면 별이 하나씩 내려가고, 내가 쓰러지면 모두 풀린다
 const WANTED = { max: 5, calm: 22, see: [0, 12, 18, 26, 40, 60], cool: [1, 0.9, 0.8, 0.65, 0.5, 0.4], every: 1 };
 let wanted = 0; let wantedT = 0; let wantedScan = 0;
@@ -3539,6 +3545,50 @@ function tickBoss(dt) { const f = bossF(); const pl = player; if (!f || !pl || !
   else if (c && c.type === 'nova') { c.t += dt; if (c.t > BOSS.nova.wind + 0.1) { B.cast = null; f.atkCool = 0.8; } }
   else if (!c) { B.cd -= dt; if (B.cd <= 0 && !f.atk && !(f.hitT > 0) && !(f.down > 0) && !f.held && d < 14) { bossSkill(f, T.skills[B.k++ % T.skills.length], d); B.cd = T.cd * (B.rage ? BOSS.rage.cd : 1); } }
   bossHud(); }
+
+/* 🙂 감정 표현 — L 로 막대를 열고 숫자 키(또는 누르기)로 고른다. 동작은 처음 쓸 때 받아 온다. 움직이거나 맞으면 끊긴다. 가까운 NPC 가 받아 준다 */
+const EMO = [['wave', 'Waving', '👋', '손 흔들기'], ['bow', 'Quick_Formal_Bow', '🙇', '인사'], ['dance', 'Hip_Hop_Dancing', '🕺', '춤'], ['laugh', 'Laughing', '😂', '웃기'], ['talk', 'Talking', '💬', '말하기'], ['angry', 'Angry', '😡', '화내기'], ['thanks', 'Thankful', '🙏', '감사'], ['salute', 'Salute', '🫡', '경례'], ['shrug', 'Shrugging', '🤷', '어깨 으쓱'], ['sad', 'Sad_Idle', '😢', '시무룩'], ['thumb', 'Standing_Thumbs_Up', '👍', '엄지 척'], ['point', 'Pointing', '👉', '가리키기'], ['text', 'Texting_While_Standing', '📱', '폰 보기'], ['yell', 'Yelling', '📣', '소리치기']];
+const EMO_BACK = { wave: ['wave', ['안녕하세요!', '어, 반가워요', '네 안녕하세요~']], bow: ['bow', ['아이고, 네네', '수고 많으십니다']], dance: ['laugh', ['ㅋㅋㅋ 뭐 하세요', '오늘 기분 좋으신가 봐요']], laugh: ['laugh', ['ㅋㅋㅋㅋ', '왜 웃어요 ㅋㅋ']], thumb: ['thumb', ['최고죠!', '감사합니다!']], thanks: ['bow', ['별말씀을요', '아닙니다~']], angry: ['shrug', ['왜 그러세요…', '저한테 화내지 마세요']], salute: ['salute', ['충성!', '네 알겠습니다']], yell: ['shrug', ['깜짝이야…', '조용히 좀…']], sad: ['thumb', ['힘내세요', '퇴근하면 나아져요']], point: ['shrug', ['저요?', '뭐가 있어요?']], talk: ['talk', ['아 그렇구나', '그래서요?']], shrug: ['shrug', ['저도 몰라요', '그러게요']], text: ['text', ['저도 확인 좀…']] };
+const emo = { open: false, cur: null, max: 6 };
+const emoEl = document.createElement('div'); emoEl.style.cssText = 'position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:11;display:none;background:rgba(20,24,34,.92);border-radius:12px;padding:8px 10px;max-width:min(680px,94vw);text-align:center;color:#fff;font-size:12px;font-weight:700'; document.body.appendChild(emoEl);
+emoEl.innerHTML = '감정 표현 · 숫자 키로 고르기 · L 닫기<br>' + EMO.map((E, i) => `<button data-e="${i}" style="font:inherit;margin:4px 3px 0;padding:5px 8px;border-radius:8px;border:0;cursor:pointer;background:#3a4152;color:#fff">${i < 10 ? `<b style="color:#ffd34d">${(i + 1) % 10}</b> ` : ''}${E[2]} ${E[3]}</button>`).join('');
+emoEl.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-e]'); if (b) doEmote(Number(b.dataset.e)); });
+function emoToggle(on) { emo.open = on === undefined ? !emo.open : on; emoEl.style.display = emo.open ? 'block' : 'none'; }
+function emoKey(k) { if (k === 'emo') { emoToggle(); return true; } if (!emo.open) return false; if (k === 'escape') { emoToggle(false); return true; } if (/^[0-9]$/.test(k)) { doEmote((Number(k) + 9) % 10); return true; } return false; }
+function doEmote(i) { const E = EMO[i]; const f = player; emoToggle(false); if (!E || !f || f.ko > 0 || busy(f) || act.guard || emote) return; const key = 'em_' + E[0];
+  loadMotion(key, E[1]).then((ok) => { if (!ok || f.ko > 0 || busy(f)) { if (!ok) log('동작을 받지 못했습니다'); return; } emo.cur = { key, hp: f.hp, t: Math.min(emo.max, f.actions[key].getClip().duration) }; playAnim(f, key, { once: true, fade: 0.2, force: true }); showBubble(f, `${E[2]} ${E[3]}`); f.bubbleT = 2.2; if (!WIT.bub.includes(f)) WIT.bub.push(f); window.__emoDone = E[0];
+    const B = EMO_BACK[E[0]]; const near = fighters.filter((q) => lifeOk(q) && q.g.position.distanceTo(f.g.position) < NPC_LIFE.react).sort((a, b) => a.g.position.distanceTo(f.g.position) - b.g.position.distanceTo(f.g.position))[0]; if (B && near) { near.life = { t: 0.8, at: f.g.position, hold: true }; setTimeout(() => npcDo(near, B[0], B[1][Math.floor(Math.random() * B[1].length)], f.g.position, 3.2), 700); } }); }
+function tickEmo(dt) { const f = player; const c = emo.cur; if (!f || !c) return; c.t -= dt; if (f.cur !== c.key) { emo.cur = null; return; } if (c.t <= 0 || f.speed > 0.1 || f.hp < c.hp || f.atk || f.ko > 0 || f.down > 0 || act.guard) { emo.cur = null; f.once = null; if (f.ko <= 0 && !(f.down > 0)) playAnim(f, 'idle', { fade: 0.2, force: true }); } }
+/* 🗣 NPC 말 · 자유 행동 — 싸우지 않는 NPC 가 혼잣말을 하거나, 폰을 보거나, 둘이 얘기하거나, 내가 가까이 가면 인사한다. 맞거나 노리는 상대가 생기면 바로 그만둔다 */
+const NPC_LIFE = { every: [2.2, 4.5], near: 18, greet: 4.5, pair: 6, react: 6, sayOnly: 0.35,
+  say: ['점심 뭐 먹지…', '회의가 또 잡혔네', '커피 한 잔 해야겠다', '퇴근하고 싶다', '이거 오늘까지라고요?', '금요일 배포는 좀…', '어제 그 버그 아직도야?', '와이파이 왜 이래', '에어컨 너무 세다', '월요일이 제일 길어', '택배 왔나?', '모니터 하나 더 있으면 좋겠다', '주말에 뭐 하지', '아, 저장 안 했다…'],
+  hi: ['안녕하세요!', '어, 오셨어요?', '식사하셨어요?', '수고하십니다~', '오늘도 파이팅!'], scared: ['저 사람 좀 무서운데…', '경비 불러야 하는 거 아냐?', '눈 마주치지 말자…', '또 싸워…'],
+  talk: [['어제 회식 어땠어요?', '2차까지 갔대요 ㅋㅋ'], ['이번 주 배포 일정 봤어요?', '또 밀렸다던데요'], ['점심 같이 가실래요?', '좋죠, 국밥 어때요'], ['그 메일 보셨어요?', '아직요… 무슨 일인데요'], ['주말에 뭐 했어요?', '집에서 잠만 잤어요'], ['커피 사 올 건데 뭐 드실래요?', '아이스 아메리카노요!']],
+  solo: [['text', ['답장 왔네', '메신저 확인 좀…', '알림이 왜 이렇게 많아']], ['shrug', ['이게 왜 안 되지', '모르겠다…']], ['sad', ['야근 확정이네…', '연차 쓰고 싶다']], ['laugh', ['ㅋㅋㅋ 이 짤 뭐야', '아 웃겨']], ['thumb', ['배포 성공!', '테스트 통과!']], ['dance', ['칼퇴다!', '월급날이다!']], ['yell', ['누가 내 간식 먹었어!', '서버 또 죽었어?!']], ['talk', ['네네, 확인해 보겠습니다', '아 그건 다음 주에요']]] };
+const life = { t: 4 };
+const lifeOk = (f) => !!(f.def && f.def.npc && !f.def.bag && !f.def.boss && !f.def.guard && !f.def.flee && !f.def.crowd && !f.def.off && f.model && f.g.visible && !f.frozen && f.ko <= 0 && !(f.down > 0) && !(f.hitT > 0) && !f.target && !f.atk && !f.life && !(f.aggro > 0) && !(f.watchT > 0) && !f.held && !fxOn(f, 'fear'));
+function npcSayLine(f, line) { if (!line) return; showBubble(f, line); f.bubbleT = 3.2; if (!WIT.bub.includes(f)) WIT.bub.push(f); window.__lifeSaid = (window.__lifeSaid || 0) + 1; }
+function npcDo(f, id, line, at, sec) { const E = EMO.find((q) => q[0] === id); if (!E) { npcSayLine(f, line); return; } const key = 'em_' + id;
+  loadMotion(key, E[1]).then((ok) => { if (!ok || !giveMotion(f, key) || f.target || f.ko > 0 || f.down > 0 || f.hitT > 0 || f.frozen || f.atk || (f.life && !f.life.hold)) return; npcSayLine(f, line); f.life = { t: Math.min(sec || 4, f.actions[key].getClip().duration), at: at || null, key }; f.speed = 0; f.gait = null; playAnim(f, key, { once: true, fade: 0.25, force: true }); window.__lifeDid = (window.__lifeDid || '') + id + ' '; }); }
+function tickLife(dt) { const pl = player; if (!pl || !window.__ready || MODE.mode === 'duel' || MODE.mode === 'team') return; life.t -= dt; if (life.t > 0) return; life.t = NPC_LIFE.every[0] + Math.random() * (NPC_LIFE.every[1] - NPC_LIFE.every[0]);
+  const c = fighters.filter((f) => lifeOk(f) && f.g.position.distanceTo(pl.g.position) < NPC_LIFE.near); if (!c.length) return; const f = c[Math.floor(Math.random() * c.length)]; const R = (a) => a[Math.floor(Math.random() * a.length)];
+  if (wanted > 0) { npcSayLine(f, R(NPC_LIFE.scared)); return; }
+  if (pl.ko <= 0 && f.g.position.distanceTo(pl.g.position) < NPC_LIFE.greet && Math.random() < 0.6) { npcDo(f, R(['wave', 'bow', 'thumb']), R(NPC_LIFE.hi), pl.g.position, 3); return; }
+  const o = c.find((q) => q !== f && q.g.position.distanceTo(f.g.position) < NPC_LIFE.pair); if (o && Math.random() < 0.55) { const [a, b] = R(NPC_LIFE.talk); npcDo(f, 'talk', a, o.g.position, 3.6); o.life = { t: 1.2, at: f.g.position, hold: true }; setTimeout(() => npcDo(o, R(['talk', 'laugh', 'shrug']), b, f.g.position, 3.2), 1100); return; }
+  if (Math.random() < NPC_LIFE.sayOnly) { npcSayLine(f, R(NPC_LIFE.say)); return; }
+  const [id, lines] = R(NPC_LIFE.solo); npcDo(f, id, R(lines), null, 4); }
+/* 🦵 누운 채 반격 — 쓰러져(K.O. 아님) 누워 있을 때: 발 키 = 두 발로 차며 일어나기(가까운 상대를 찬다) · 손 키 = 발목 걸기(가장 가까운 상대를 넘어뜨린다) */
+const GROUNDED = { kip: { file: 'Inverted_Double_Kick_To_Kip_Up', dmg: 14, r: 2.1 }, trip: { r: 1.9, dmg: 6, cd: 2.5 }, tipEvery: 25 };
+let tripCd = 0; let groundTipT = 0;
+function groundMove(key) { const f = player; if (!(f.down > 0) || f.ko > 0 || f.held) return false;
+  if (key === 'l') { if (f.kip) return true; f.kip = { hit: false, wait: true }; loadMotion('kipKick', GROUNDED.kip.file, 'foot').then((ok) => { if (!ok || !f.kip || f.ko > 0) { f.kip = null; return; } f.kip.wait = false; f.down = 0; f.hitT = 0; f.kb = null; playAnim(f, 'kipKick', { once: true, fade: 0.12, force: true }); sfx('whoosh'); window.__kipN = (window.__kipN || 0) + 1; }); return true; }
+  if (tripCd > 0) return true; const t = fighters.filter((o) => o !== f && o.ko <= 0 && !(o.down > 0) && o.g.visible && !o.def.bag && !ally(f, o) && o.g.position.distanceTo(f.g.position) < GROUNDED.trip.r).sort((a, b) => a.g.position.distanceTo(f.g.position) - b.g.position.distanceTo(f.g.position))[0];
+  if (!t) return true; tripCd = GROUNDED.trip.cd; const dx = t.g.position.x - f.g.position.x; const dz = t.g.position.z - f.g.position.z; const l = Math.hypot(dx, dz) || 1; damage(t, GROUNDED.trip.dmg, v3(dx / l, 0, dz / l), f, 'sweep'); powText(t.g.position.clone().setY(1.2), '🦵 발목 걸기!', '#ffd34d'); sfx('whoosh'); window.__tripN = (window.__tripN || 0) + 1; return true; }
+function tickGround(dt) { tripCd = Math.max(0, tripCd - dt); groundTipT = Math.max(0, groundTipT - dt); const f = player; if (!f) return;
+  if (f.down > 0 && f.ko <= 0) { if (!motionJobs.kipKick && !f.actions.kipKick) loadMotion('kipKick', GROUNDED.kip.file, 'foot'); if (groundTipT <= 0) { groundTipT = GROUNDED.tipEvery; log('🦵 누운 채 반격: 발 키 = 차며 일어나기 · 손 키 = 발목 걸기'); } }
+  const K = f.kip; if (!K || K.wait) return; const a = f.actions.kipKick; if (f.cur !== 'kipKick' || !a || f.ko > 0) { f.kip = null; return; } const clip = a.getClip(); const pk = clip.userData.peak || clip.duration * 0.4;
+  if (!K.hit && a.time >= pk) { K.hit = true; fighters.forEach((o) => { if (o === f || o.ko > 0 || !o.g.visible || o.def.bag || ally(f, o)) return; const dx = o.g.position.x - f.g.position.x; const dz = o.g.position.z - f.g.position.z; const l = Math.hypot(dx, dz); if (l < GROUNDED.kip.r) damage(o, GROUNDED.kip.dmg, v3(dx / (l || 1), 0, dz / (l || 1)), f, 'kick'); }); }
+  if (a.time >= clip.duration - 0.06) { f.kip = null; f.once = null; playAnim(f, 'idle', { fade: 0.2, force: true }); } }
 /* 👮 경비 출동 — 수배 별이 생기면 wait 초 뒤 경비가 달려와 나만 쫓는다. 별이 많을수록 인원 · 체력 · 공격이 오른다. 별이 다 내려가면 돌아가고, 출동 중에 내가 쓰러지면 검거(벌금). 경비를 쓰러뜨리면 별이 하나 더 오르고 back 초 뒤 다시 온다 */
 const COP = { n: [0, 1, 1, 2, 2, 2], wait: 5, gap: 4, back: 14, hp: [0, 130, 150, 180, 210, 250], dmg: [0, 1.1, 1.2, 1.35, 1.5, 1.7], spd: 1.18, cool: 0.7, fine: 60, bye: 2.6,
   say: { come: ['거기 서!', '사무실에서 싸우면 안 됩니다!', '신고 받고 왔습니다', '출입증 좀 봅시다'], more: ['지원 요청! 지원 요청!', '이 사람 보통이 아닌데…', '무전 받았습니다, 합류합니다'], bye: ['상황 종료. 복귀합니다', '다음엔 안 봐줍니다', '조용히 좀 다닙시다'], got: ['검거 완료. 벌금 내세요', '사유서 써 오세요', '인사팀에 보고합니다'] } };
@@ -3567,6 +3617,7 @@ function updateNpc(f, dt) {
   if (f.def.npc) {
     // NPC · 더미: 살아 있는 아무나(다른 NPC · 더미 · 유저) 중에서 랜덤으로 고르고, 몇 초마다 다시 고른다. 맞으면 때린 상대에게 반격(damage 에서 target 을 바꾼다)
     f.aggro = Math.max(0, (f.aggro || 0) - dt);
+    if (f.life) { if (f.target || f.hitT > 0 || f.aggro > 0 || f.down > 0) { f.life = null; } else { f.life.t -= dt; if (f.life.at) { f.heading = angleLerp(f.heading, Math.atan2(f.life.at.x - f.g.position.x, f.life.at.z - f.g.position.z), Math.min(1, dt * 6)); f.g.rotation.y = f.heading; } f.speed = 0; f.gait = null; f.retarget = Math.max(f.retarget, 0.6); if (f.life.t <= 0) { const k = f.life.key; f.life = null; if (k && f.cur === k) { f.once = null; playAnim(f, 'idle', { fade: 0.25, force: true }); } } return; } } /* 자유 행동 중: 제자리에서 동작을 마친다 */
     if (f.watchT > 0) { f.watchT -= dt; if (!f.target && !(f.hitT > 0) && !f.atk && f.watchAt) { f.heading = angleLerp(f.heading, Math.atan2(f.watchAt.x - f.g.position.x, f.watchAt.z - f.g.position.z), Math.min(1, dt * 6)); f.g.rotation.y = f.heading; f.speed = 0; f.gait = null; return; } } /* 구경: 싸움 쪽을 보고 서 있는다 */
     // 공격성을 낮췄다: 사무실 밖(버그 방 · 휴게실)으로 나간 상대는 놓아주고, 10m 안의 상대만 노리며, 고를 때 45% 는 그냥 돌아다닌다
     if (f.target && (f.target.ko > 0 || ally(f, f.target) || !inOffice(f.target.g.position))) { f.target = null; f.aggro = 0; f.retarget = 1 + rand() * 2; }
@@ -3637,8 +3688,8 @@ function updatePlayer(dt) {
   const cv = act.cover;
   updateGuard(f, dt);
   let mx = 0; let mz = 0; let side = 0;
-  if (f.down > 0) {
-    // 나자빠져 있는 동안은 움직이지 못한다
+  if (f.down > 0 || f.kip) {
+    // 나자빠져 있는 동안 · 차며 일어나는 동안은 움직이지 못한다
   } else if (act.guard) {
     f.heading = angleLerp(f.heading, cam.yaw, Math.min(1, dt * 12)); // 가드 중에는 제자리에서 카메라 쪽(앞)을 본다
   } else if (cv.on) {
@@ -4146,7 +4197,8 @@ function updateFighter(f, dt) {
     f.rx = gp.x; f.rz = gp.z; f.speed = use; chooseAnim(f); f.speed = want; f.animV = use; }
   f.mixer.update(window.__holdPose ? 0 : dt);
   weaveLean(f); rootMotion(f);
-  guardIK(f, dt, f.isPlayer && (act.guard || !!(f.dodge && f.dodge.weave) || !!(hold && hold.a === f)) && !(f.ko > 0) && !(f.down > 0), f.isPlayer ? (hold && hold.a === f ? 'wrestling' : styleId()) : 'boxing');
+  { const gOn = f.isPlayer && (act.guard || !!(f.dodge && f.dodge.weave) || !!(hold && hold.a === f)) && !(f.ko > 0) && !(f.down > 0); if (f.faceT > 0) { f.faceT -= dt; f.faceD = (f.faceD || 0) - dt; } const fOn = f.faceT > 0 && !(f.faceD > 0) && !(f.ko > 0) && !(f.down > 0) && !f.atk && !f.held && !gOn; /* 얼굴 부여잡기: 맞는 동작이 지난 뒤 두 손이 얼굴로 올라간다 */
+  guardIK(f, dt, gOn || fOn, fOn ? 'face' : f.isPlayer ? (hold && hold.a === f ? 'wrestling' : styleId()) : 'boxing'); }
   applyFist(f, dt, !(f.ko > 0) && !(f.down > 0) && ((f.isPlayer && act.guard && !(GUARD_POSE[styleId()] || {}).open) || (!!f.atk && f.atk.anim !== 'slam') || (FIST.anims.has(f.cur) && f.once && !onceDone(f))));
 }
 function animate() {
@@ -4188,7 +4240,7 @@ function animate() {
       : coverNear ? '<kbd>Z</kbd> 엄폐' : '');
     promptEl.style.display = promptEl.innerHTML ? 'block' : 'none';
   }
-  updateStaPacks(dt, t); updateAimRing(dt); updateHold(dt); tickWanted(dt); tickDay(dt); tickWitness(dt); tickFocus(dt); tickBoss(dt); tickGuard(dt); tickForm(dt); tickCmdTip(dt); tickLock(); tickWounds(dt); tickFade(); tickDuel(); tickGym();
+  updateStaPacks(dt, t); updateAimRing(dt); updateHold(dt); tickWanted(dt); tickDay(dt); tickWitness(dt); tickFocus(dt); tickBoss(dt); tickGuard(dt); tickLife(dt); tickEmo(dt); tickGround(dt); tickForm(dt); tickCmdTip(dt); tickLock(); tickWounds(dt); tickFade(); tickDuel(); tickGym();
   healPacks.forEach((h) => {
     if (h.wait > 0) { h.wait -= dt; h.g.visible = h.wait <= 0; return; }
     h.box.rotation.y += dt * 1.5; h.box.position.y = Math.sin(t * 3 + h.x) * 0.06;
@@ -4495,7 +4547,7 @@ if (TOUCH.on) { document.body.classList.add('touch'); const root = document.getE
     const up = () => { if (b.classList.contains('on')) { b.classList.remove('on'); press(code, false); } }; b.addEventListener('pointerdown', (e) => { cap(b, e.pointerId); b.classList.add('on'); press(code, true); e.preventDefault(); }); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); return b; };
   btn('오른손', 'KeyS', 'right:24px;bottom:92px'); btn('왼손', 'KeyA', 'right:92px;bottom:60px'); btn('오른발', 'KeyW', 'right:30px;bottom:162px'); btn('왼발', 'KeyQ', 'right:100px;bottom:130px');
   btn('막기', 'KeyX', 'right:168px;bottom:76px'); btn('점프', 'Space', 'right:172px;bottom:146px'); btn('구르기', 'KeyV', 'right:238px;bottom:112px');
-  { const row = document.createElement('div'); row.className = 'trow'; root.appendChild(row); [['들기<br>말걸기', 'KeyF'], ['상대<br>바꾸기', 'KeyD'], ['변신', 'KeyE'], ['동작<br>상점', 'KeyT'], ['상점', 'KeyB'], ['훈련장', 'KeyK']].forEach(([l, c]) => btn(l, c, '', true, row)); }
+  { const row = document.createElement('div'); row.className = 'trow'; root.appendChild(row); [['들기<br>말걸기', 'KeyF'], ['상대<br>바꾸기', 'KeyD'], ['변신', 'KeyE'], ['동작<br>상점', 'KeyT'], ['상점', 'KeyB'], ['훈련장', 'KeyK'], ['감정', 'KeyL']].forEach(([l, c]) => btn(l, c, '', true, row)); }
   { let pid = null; let px = 0; let py = 0; canvas.style.touchAction = 'none'; /* 화면 끌기 = 시점 돌리기 */
     canvas.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && !/[?&]touch=1/.test(location.search)) return; pid = e.pointerId; px = e.clientX; py = e.clientY; });
     canvas.addEventListener('pointermove', (e) => { if (e.pointerId !== pid) return; cam.yaw -= (e.clientX - px) * TOUCH.look * OPT.sens; cam.pitch = THREE.MathUtils.clamp(cam.pitch - (e.clientY - py) * TOUCH.look * 0.8 * OPT.sens, -0.7, 0.45); px = e.clientX; py = e.clientY; });
@@ -4503,7 +4555,7 @@ if (TOUCH.on) { document.body.classList.add('touch'); const root = document.getE
   document.addEventListener('touchmove', (e) => { if (e.target === canvas || root.contains(e.target)) e.preventDefault(); }, { passive: false }); document.addEventListener('contextmenu', (e) => e.preventDefault());
   [gymEl, bossEl].forEach((el) => { el.style.zoom = '.72'; }); lockEl.style.display = 'none'; lockEl.style.visibility = 'hidden'; /* 노리는 상대 안내 막대는 단추 줄과 겹쳐 감춘다(머리 위 화살표가 같은 것을 보여 준다) */ }
 
-window.__debug = { COP, guard, guardFs, tickGuard, addWanted, getWanted: () => wanted, gymBoss, TOUCH, keys, updateProps, colliders, onRaid, MP, bossSay, tickBoss, bossSkill, BOSS, boss, bossSummon, bossHide, raidStart, bossF, BAG, bagRestore, bagF, ROOT_ON, FOCUS, focusMk, renderer, form, inv, eff, goGym, DAY, RADIO, WIT, sun, hemi, radioNext, getWanted: () => wanted, addWanted, startHold, hitAnim, hitFrom, getHold: () => hold, throwSpeed, propKg, props, NPC_THROW, diagnosis, FXS, faded, GYM, goGym, inGym, gymStat, buildRing, NPC_GUARD, npcCanGuard, MODE, cheer, WEAR, wear, buyWear, toggleWear, setWear, wearIds, ally, SLOT_DEF, fmtCmd, parseCmd, cycleTarget, get lockTgt() { return lockTgt; }, wallBetween, colliders, WEAVE, THREE, FORMS, form, buyForm, toggleForm, applyForm, formOn, damage, UPG, upLv, upCost, upgradeMotion, addCoins, renderer, scene, trimShadows, MOTION, SLOTS, ms, owns, buyMotion, setSlot, setCmd, cmdOf, loadMotion, motionJobs, MOVES, moveState, knows, ELEM, elem, applyElem, footKey, LIB, ROOT_ON, rootAt, GRAB, CRIT, startHold, endHold, breakGuard, guardFx, get hold() { return hold; }, set forceCrit(v) { CRIT.chance = v ? 1 : 0.12; }, STYLE_FLOW, chainGap, chainAt, TIER, atkTier, skill, get hitTier() { return hitTier; }, GROUND, groundTarget, WEAVE, lastPress, CHAIN, comboFlow, updateCombo, GUARD_POSE, footAnim, WEAR, wear, buyWear, toggleWear, setWear, wearIds, weeksOf, injWeeks, INJ, injured, addInjury, healInjury, aimRing, FIST, setupFist, autoTarget, REACT, reactHit, grd, grdMax, FX, applyFx, fxOn, sta, STA, staMax, staPacks, useSta, LIB, QUEST_SPOT, props, phStatic, startDodge, DODGE, PARRY, SKILL_TREE, STYLES, COMBOS, eff, skill, skillLv, learnSkill, REGEN, moveRegen, ATK, profile, get pnlTab() { return pnlTab; }, set pnlTab(v) { pnlTab = v; }, showPnl, get pnlKind() { return pnlKind; }, get counterUntil() { return counterUntil; }, set guardAt(v) { guardAt = v; }, displayName, loseCoins, DEATH_TAX, OPT, toggleOptions, optOpen, overlayOpen, inLounge, ORGS, orgOf, FLEE, QUEST_KINDS, questCount, bugs, BUG, hitBugs, startEmote, nearSpot, SPOT, ROOM, NPC_AI, inOffice, get emote() { return emote; }, emoteCd, MODE, teamOf, ally, applyMode, openMode, updateNpc, sfx, SFX, knockProp, autoTarget, drops, dropCoins, comboAttack, combo, COMBOS, respawnNow, get deadAt() { return deadAt; }, props, grabOrThrow, get held() { return held; }, STYLES, FXS, toggleKeys, LIB, moveRegen, quest, questTalk, QUEST_SPOT, giveCoins, get coins() { return coins; }, addCoins, buy, SHOP, stat, toggleShop, refreshBoards, sta, GUARD, damage, say, inv, equip, nearItem, ITEM_SPOTS, heldMeshes, myVest, MP, profile, healPacks, REGEN, get reserve() { return reserve; }, nearAmmo, nearMirror, openCreator, MOVE, camera, get player() { return player; }, fighters, tickets, aim, cam, keys, act, colliders, gunState, GUN_TILT, GUN_SPOT, findCover, toggleCover, toggleCrouch, startRoll, groundAt, vaultTarget, jumpOrVault, startSlide, interact, startAttack, startReload, shoot, playAnim, busy };
+window.__debug = { EMO, emo, doEmote, tickLife, life, lifeOk, npcDo, groundMove, tickGround, FACE, applyFx, giveMotion, motionSrc, COP, guard, guardFs, tickGuard, addWanted, getWanted: () => wanted, gymBoss, TOUCH, keys, updateProps, colliders, onRaid, MP, bossSay, tickBoss, bossSkill, BOSS, boss, bossSummon, bossHide, raidStart, bossF, BAG, bagRestore, bagF, ROOT_ON, FOCUS, focusMk, renderer, form, inv, eff, goGym, DAY, RADIO, WIT, sun, hemi, radioNext, getWanted: () => wanted, addWanted, startHold, hitAnim, hitFrom, getHold: () => hold, throwSpeed, propKg, props, NPC_THROW, diagnosis, FXS, faded, GYM, goGym, inGym, gymStat, buildRing, NPC_GUARD, npcCanGuard, MODE, cheer, WEAR, wear, buyWear, toggleWear, setWear, wearIds, ally, SLOT_DEF, fmtCmd, parseCmd, cycleTarget, get lockTgt() { return lockTgt; }, wallBetween, colliders, WEAVE, THREE, FORMS, form, buyForm, toggleForm, applyForm, formOn, damage, UPG, upLv, upCost, upgradeMotion, addCoins, renderer, scene, trimShadows, MOTION, SLOTS, ms, owns, buyMotion, setSlot, setCmd, cmdOf, loadMotion, motionJobs, MOVES, moveState, knows, ELEM, elem, applyElem, footKey, LIB, ROOT_ON, rootAt, GRAB, CRIT, startHold, endHold, breakGuard, guardFx, get hold() { return hold; }, set forceCrit(v) { CRIT.chance = v ? 1 : 0.12; }, STYLE_FLOW, chainGap, chainAt, TIER, atkTier, skill, get hitTier() { return hitTier; }, GROUND, groundTarget, WEAVE, lastPress, CHAIN, comboFlow, updateCombo, GUARD_POSE, footAnim, WEAR, wear, buyWear, toggleWear, setWear, wearIds, weeksOf, injWeeks, INJ, injured, addInjury, healInjury, aimRing, FIST, setupFist, autoTarget, REACT, reactHit, grd, grdMax, FX, applyFx, fxOn, sta, STA, staMax, staPacks, useSta, LIB, QUEST_SPOT, props, phStatic, startDodge, DODGE, PARRY, SKILL_TREE, STYLES, COMBOS, eff, skill, skillLv, learnSkill, REGEN, moveRegen, ATK, profile, get pnlTab() { return pnlTab; }, set pnlTab(v) { pnlTab = v; }, showPnl, get pnlKind() { return pnlKind; }, get counterUntil() { return counterUntil; }, set guardAt(v) { guardAt = v; }, displayName, loseCoins, DEATH_TAX, OPT, toggleOptions, optOpen, overlayOpen, inLounge, ORGS, orgOf, FLEE, QUEST_KINDS, questCount, bugs, BUG, hitBugs, startEmote, nearSpot, SPOT, ROOM, NPC_AI, inOffice, get emote() { return emote; }, emoteCd, MODE, teamOf, ally, applyMode, openMode, updateNpc, sfx, SFX, knockProp, autoTarget, drops, dropCoins, comboAttack, combo, COMBOS, respawnNow, get deadAt() { return deadAt; }, props, grabOrThrow, get held() { return held; }, STYLES, FXS, toggleKeys, LIB, moveRegen, quest, questTalk, QUEST_SPOT, giveCoins, get coins() { return coins; }, addCoins, buy, SHOP, stat, toggleShop, refreshBoards, sta, GUARD, damage, say, inv, equip, nearItem, ITEM_SPOTS, heldMeshes, myVest, MP, profile, healPacks, REGEN, get reserve() { return reserve; }, nearAmmo, nearMirror, openCreator, MOVE, camera, get player() { return player; }, fighters, tickets, aim, cam, keys, act, colliders, gunState, GUN_TILT, GUN_SPOT, findCover, toggleCover, toggleCrouch, startRoll, groundAt, vaultTarget, jumpOrVault, startSlide, interact, startAttack, startReload, shoot, playAnim, busy };
 animate();
 </script>
 </body>
