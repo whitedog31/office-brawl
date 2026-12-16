@@ -30,7 +30,7 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json', '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.tga': 'image/x-tga', '.hdr': 'application/octet-stream',
-  '.fbx': 'application/octet-stream', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream',
+  '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.fbx': 'application/octet-stream', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream',
 };
 
 const players = new Map(); // id → 상태
